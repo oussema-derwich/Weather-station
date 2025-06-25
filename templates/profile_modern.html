@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MétéoSense | Mon Profil</title>
+  
+  <!-- Font Awesome pour les icônes -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Styles personnalisés -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/modern-theme.css') }}" />
+</head>
+
+<body>
+  <!-- Barre de navigation latérale -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">
+        <i class="fas fa-cloud-sun-rain logo-icon"></i>
+        <h1>MétéoSense</h1>
+      </div>
+      <button id="sidebar-toggle" class="sidebar-toggle">
+        <i class="fas fa-bars"></i>
+      </button>
+    </div>
+    
+    <div class="sidebar-content">
+      <nav class="main-nav">
+        <ul>
+          <li class="nav-item">
+            <a href="{{ url_for('dashboard') }}">
+              <i class="fas fa-home"></i>
+              <span>Tableau de bord</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="{{ url_for('history') }}">
+              <i class="fas fa-chart-line"></i>
+              <span>Historique</span>
+            </a>
+          </li>
+          <li class="nav-item active">
+            <a href="{{ url_for('profile') }}">
+              <i class="fas fa-user"></i>
+              <span>Profil</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="#">
+              <i class="fas fa-map-marker-alt"></i>
+              <span>Carte</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="#">
+              <i class="fas fa-cog"></i>
+              <span>Paramètres</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+      
+      <div class="weather-preview">
+        <div class="current-weather">
+          <div class="weather-icon">
+            <i class="fas fa-sun"></i>
+          </div>
+          <div class="weather-info">
+            <h3>Tunisie</h3>
+            <span class="temp">{{ latest.temperature }}°C</span>
+          </div>
+        </div>
+      </div>
+      
+      <div class="sidebar-footer">
+        <a href="{{ url_for('login') }}" class="logout-btn">
+          <i class="fas fa-sign-out-alt"></i>
+          <span>Déconnexion</span>
+        </a>
+        <div class="theme-toggle">
+          <button id="dark-mode-toggle">
+            <i class="fas fa-moon"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Contenu principal -->
+  <main class="main-content">
+    <header class="content-header">
+      <div class="header-left">
+        <h2>Mon Profil</h2>
+        <p class="date-time">
+          {% set jour = latest.timestamp.strftime('%A') %}
+          {% set jour_fr = {
+            'Monday': 'Lundi',
+            'Tuesday': 'Mardi',
+            'Wednesday': 'Mercredi',
+            'Thursday': 'Jeudi',
+            'Friday': 'Vendredi',
+            'Saturday': 'Samedi',
+            'Sunday': 'Dimanche'
+          } %}
+          {% set mois = latest.timestamp.strftime('%B') %}
+          {% set mois_fr = {
+            'January': 'janvier',
+            'February': 'février',
+            'March': 'mars',
+            'April': 'avril',
+            'May': 'mai',
+            'June': 'juin',
+            'July': 'juillet',
+            'August': 'août',
+            'September': 'septembre',
+            'October': 'octobre',
+            'November': 'novembre',
+            'December': 'décembre'
+          } %}
+          {{ jour_fr[jour] }} {{ latest.timestamp.strftime('%d') }} {{ mois_fr[mois] }} {{ latest.timestamp.strftime('%Y, %H:%M') }}
+        </p>
+      </div>
+      <div class="header-right">
+        <div class="user-info">
+          <span>{{ username }}</span>
+          <div class="user-avatar">
+            <i class="fas fa-user-circle"></i>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Contenu du profil -->
+    <div class="profile-container">
+      <!-- Section d'informations personnelles -->
+      <section class="profile-section user-info-section">
+        <div class="section-header">
+          <h3>Informations personnelles</h3>
+          <button class="btn-icon edit-btn" id="edit-profile-btn">
+            <i class="fas fa-pencil-alt"></i>
+          </button>
+        </div>
+        
+        <div class="profile-card">
+          <div class="profile-header">
+            <div class="profile-avatar">
+              <i class="fas fa-user"></i>
+              <button class="change-avatar-btn">
+                <i class="fas fa-camera"></i>
+              </button>
+            </div>
+            
+            <div class="profile-name">
+              <h3>{{ username }}</h3>
+              <span class="membership-badge">Membre depuis {{ join_date }}</span>
+            </div>
+          </div>
+          
+          <div class="profile-details">
+            <div class="detail-row">
+              <div class="detail-label">
+                <i class="fas fa-envelope"></i>
+                <span>Email</span>
+              </div>
+              <div class="detail-value">{{ email }}</div>
+            </div>
+            
+            <div class="detail-row">
+              <div class="detail-label">
+                <i class="fas fa-phone"></i>
+                <span>Téléphone</span>
+              </div>
+              <div class="detail-value">{{ phone if phone else 'Non renseigné' }}</div>
+            </div>
+            
+            <div class="detail-row">
+              <div class="detail-label">
+                <i class="fas fa-map-marker-alt"></i>
+                <span>Localisation</span>
+              </div>
+              <div class="detail-value">{{ location if location else 'Non renseignée' }}</div>
+            </div>
+            
+            <div class="detail-row">
+              <div class="detail-label">
+                <i class="fas fa-language"></i>
+                <span>Langue</span>
+              </div>
+              <div class="detail-value">Français</div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Formulaire d'édition (caché par défaut) -->
+        <div class="edit-profile-form" style="display: none;">
+          <form id="profile-form">
+            <div class="form-group">
+              <label for="edit-username">Nom d'utilisateur</label>
+              <input type="text" id="edit-username" class="form-control" value="{{ username }}">
+            </div>
+            
+            <div class="form-group">
+              <label for="edit-email">Email</label>
+              <input type="email" id="edit-email" class="form-control" value="{{ email }}">
+            </div>
+            
+            <div class="form-group">
+              <label for="edit-phone">Téléphone</label>
+              <input type="tel" id="edit-phone" class="form-control" value="{{ phone if phone else '' }}">
+            </div>
+            
+            <div class="form-group">
+              <label for="edit-location">Localisation</label>
+              <input type="text" id="edit-location" class="form-control" value="{{ location if location else '' }}">
+            </div>
+            
+            <div class="form-group">
+              <label for="edit-language">Langue</label>
+              <select id="edit-language" class="form-control">
+                <option value="fr" selected>Français</option>
+                <option value="en">English</option>
+                <option value="ar">العربية</option>
+              </select>
+            </div>
+            
+            <div class="form-actions">
+              <button type="button" class="btn-secondary" id="cancel-edit-btn">Annuler</button>
+              <button type="submit" class="btn-primary">Enregistrer les modifications</button>
+            </div>
+          </form>
+        </div>
+      </section>
+      
+      <!-- Section de sécurité -->
+      <section class="profile-section security-section">
+        <div class="section-header">
+          <h3>Sécurité du compte</h3>
+        </div>
+        
+        <div class="security-card">
+          <div class="security-item">
+            <div class="security-info">
+              <div class="security-icon">
+                <i class="fas fa-lock"></i>
+              </div>
+              <div class="security-text">
+                <h4>Mot de passe</h4>
+                <p>Dernière modification : {{ password_changed }}</p>
+              </div>
+            </div>
+            <button class="btn-text" id="change-password-btn">Modifier</button>
+          </div>
+          
+          <div class="security-item">
+            <div class="security-info">
+              <div class="security-icon">
+                <i class="fas fa-shield-alt"></i>
+              </div>
+              <div class="security-text">
+                <h4>Authentification à deux facteurs</h4>
+                <p>{{ '2FA activée' if twofa_enabled else '2FA désactivée' }}</p>
+              </div>
+            </div>
+            <div class="toggle-switch">
+              <input type="checkbox" id="twofa-toggle" {{ 'checked' if twofa_enabled else '' }}>
+              <label for="twofa-toggle"></label>
+            </div>
+          </div>
+          
+          <div class="security-item">
+            <div class="security-info">
+              <div class="security-icon">
+                <i class="fas fa-bell"></i>
+              </div>
+              <div class="security-text">
+                <h4>Notifications de connexion</h4>
+                <p>Recevez des alertes en cas de connexion suspecte</p>
+              </div>
+            </div>
+            <div class="toggle-switch">
+              <input type="checkbox" id="login-notify-toggle" checked>
+              <label for="login-notify-toggle"></label>
+            </div>
+          </div>
+          
+          <div class="security-item">
+            <div class="security-info">
+              <div class="security-icon">
+                <i class="fas fa-history"></i>
+              </div>
+              <div class="security-text">
+                <h4>Historique des connexions</h4>
+                <p>Consultez vos dernières connexions</p>
+              </div>
+            </div>
+            <button class="btn-text" id="show-login-history">Afficher</button>
+          </div>
+        </div>
+        
+        <!-- Formulaire de changement de mot de passe (caché par défaut) -->
+        <div class="change-password-form" style="display: none;">
+          <form id="password-form">
+            <div class="form-group">
+              <label for="current-password">Mot de passe actuel</label>
+              <div class="password-input">
+                <input type="password" id="current-password" class="form-control">
+                <button type="button" class="toggle-password">
+                  <i class="fas fa-eye"></i>
+                </button>
+              </div>
+            </div>
+            
+            <div class="form-group">
+              <label for="new-password">Nouveau mot de passe</label>
+              <div class="password-input">
+                <input type="password" id="new-password" class="form-control">
+                <button type="button" class="toggle-password">
+                  <i class="fas fa-eye"></i>
+                </button>
+              </div>
+              <div class="password-strength">
+                <div class="password-strength-meter" id="password-meter"></div>
+              </div>
+              <div class="password-strength-text" id="password-strength">Force du mot de passe</div>
+            </div>
+            
+            <div class="form-group">
+              <label for="confirm-password">Confirmer le nouveau mot de passe</label>
+              <div class="password-input">
+                <input type="password" id="confirm-password" class="form-control">
+                <button type="button" class="toggle-password">
+                  <i class="fas fa-eye"></i>
+                </button>
+              </div>
+            </div>
+            
+            <div class="form-actions">
+              <button type="button" class="btn-secondary" id="cancel-password-btn">Annuler</button>
+              <button type="submit" class="btn-primary">Mettre à jour le mot de passe</button>
+            </div>
+          </form>
+        </div>
+      </section>
+      
+      <!-- Section de préférences -->
+      <section class="profile-section preferences-section">
+        <div class="section-header">
+          <h3>Préférences</h3>
+        </div>
+        
+        <div class="preferences-card">
+          <div class="preference-group">
+            <h4>Unités de mesure</h4>
+            <div class="preference-options">
+              <div class="radio-option">
+                <input type="radio" id="unit-celsius" name="temp-unit" checked>
+                <label for="unit-celsius">Celsius (°C)</label>
+              </div>
+              <div class="radio-option">
+                <input type="radio" id="unit-fahrenheit" name="temp-unit">
+                <label for="unit-fahrenheit">Fahrenheit (°F)</label>
+              </div>
+            </div>
+          </div>
+          
+          <div class="preference-group">
+            <h4>Format de l'heure</h4>
+            <div class="preference-options">
+              <div class="radio-option">
+                <input type="radio" id="time-24h" name="time-format" checked>
+                <label for="time-24h">24 heures</label>
+              </div>
+              <div class="radio-option">
+                <input type="radio" id="time-12h" name="time-format">
+                <label for="time-12h">12 heures (AM/PM)</label>
+              </div>
+            </div>
+          </div>
+          
+          <div class="preference-group">
+            <h4>Thème</h4>
+            <div class="preference-options">
+              <div class="radio-option">
+                <input type="radio" id="theme-auto" name="theme" checked>
+                <label for="theme-auto">Automatique (selon système)</label>
+              </div>
+              <div class="radio-option">
+                <input type="radio" id="theme-light" name="theme">
+                <label for="theme-light">Clair</label>
+              </div>
+              <div class="radio-option">
+                <input type="radio" id="theme-dark" name="theme">
+                <label for="theme-dark">Sombre</label>
+              </div>
+            </div>
+          </div>
+          
+          <div class="preference-group">
+            <h4>Notifications</h4>
+            <div class="preference-options">
+              <div class="checkbox-option">
+                <input type="checkbox" id="notify-alerts" checked>
+                <label for="notify-alerts">Alertes météo</label>
+              </div>
+              <div class="checkbox-option">
+                <input type="checkbox" id="notify-daily" checked>
+                <label for="notify-daily">Prévisions quotidiennes</label>
+              </div>
+              <div class="checkbox-option">
+                <input type="checkbox" id="notify-changes" checked>
+                <label for="notify-changes">Changements importants</label>
+              </div>
+            </div>
+          </div>
+          
+          <div class="form-actions">
+            <button type="button" class="btn-primary" id="save-preferences">Enregistrer les préférences</button>
+          </div>
+        </div>
+      </section>
+      
+      <!-- Section des appareils connectés -->
+      <section class="profile-section devices-section">
+        <div class="section-header">
+          <h3>Appareils connectés</h3>
+        </div>
+        
+        <div class="devices-card">
+          <div class="device-item active">
+            <div class="device-icon">
+              <i class="fas fa-laptop"></i>
+            </div>
+            <div class="device-info">
+              <h4>Windows PC - Chrome</h4>
+              <p>Cet appareil • Dernière connexion: Aujourd'hui à 15:30</p>
+              <span class="device-location">Tunisie</span>
+            </div>
+          </div>
+          
+          <div class="device-item">
+            <div class="device-icon">
+              <i class="fas fa-mobile-alt"></i>
+            </div>
+            <div class="device-info">
+              <h4>iPhone 13 - Safari</h4>
+              <p>Dernière connexion: Hier à 10:15</p>
+              <span class="device-location">Tunisie</span>
+            </div>
+            <button class="btn-text text-danger">
+              <i class="fas fa-sign-out-alt"></i> Déconnecter
+            </button>
+          </div>
+          
+          <div class="device-item">
+            <div class="device-icon">
+              <i class="fas fa-tablet-alt"></i>
+            </div>
+            <div class="device-info">
+              <h4>iPad - Safari</h4>
+              <p>Dernière connexion: 15 juin 2025 à 18:45</p>
+              <span class="device-location">Tunisie</span>
+            </div>
+            <button class="btn-text text-danger">
+              <i class="fas fa-sign-out-alt"></i> Déconnecter
+            </button>
+          </div>
+        </div>
+        
+        <div class="section-actions">
+          <button class="btn-secondary btn-outline">
+            <i class="fas fa-sign-out-alt"></i> Déconnecter tous les autres appareils
+          </button>
+        </div>
+      </section>
+      
+      <!-- Section de confidentialité -->
+      <section class="profile-section privacy-section">
+        <div class="section-header">
+          <h3>Confidentialité et données</h3>
+        </div>
+        
+        <div class="privacy-card">
+          <div class="privacy-item">
+            <div class="privacy-info">
+              <div class="privacy-icon">
+                <i class="fas fa-cloud-download-alt"></i>
+              </div>
+              <div class="privacy-text">
+                <h4>Télécharger mes données</h4>
+                <p>Obtenir une copie de toutes vos données personnelles</p>
+              </div>
+            </div>
+            <button class="btn-text">
+              <i class="fas fa-download"></i> Télécharger
+            </button>
+          </div>
+          
+          <div class="privacy-item">
+            <div class="privacy-info">
+              <div class="privacy-icon">
+                <i class="fas fa-eraser"></i>
+              </div>
+              <div class="privacy-text">
+                <h4>Supprimer l'historique</h4>
+                <p>Effacer votre historique météo et vos préférences</p>
+              </div>
+            </div>
+            <button class="btn-text text-warning">
+              <i class="fas fa-trash-alt"></i> Supprimer
+            </button>
+          </div>
+          
+          <div class="privacy-item">
+            <div class="privacy-info">
+              <div class="privacy-icon danger-icon">
+                <i class="fas fa-user-slash"></i>
+              </div>
+              <div class="privacy-text">
+                <h4>Supprimer mon compte</h4>
+                <p>Cette action est irréversible</p>
+              </div>
+            </div>
+            <button class="btn-text text-danger">
+              <i class="fas fa-exclamation-triangle"></i> Supprimer
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Script -->
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      // Gestionnaire pour le sidebar toggle
+      document.getElementById('sidebar-toggle').addEventListener('click', function() {
+        document.body.classList.toggle('sidebar-collapsed');
+      });
+      
+      // Gestionnaire pour le mode sombre
+      document.getElementById('dark-mode-toggle').addEventListener('click', function() {
+        document.body.classList.toggle('dark-mode');
+        const icon = this.querySelector('i');
+        if (document.body.classList.contains('dark-mode')) {
+          icon.classList.remove('fa-moon');
+          icon.classList.add('fa-sun');
+        } else {
+          icon.classList.remove('fa-sun');
+          icon.classList.add('fa-moon');
+        }
+        
+        // Sauvegarder la préférence
+        localStorage.setItem('darkMode', document.body.classList.contains('dark-mode'));
+      });
+      
+      // Édition du profil
+      const editProfileBtn = document.getElementById('edit-profile-btn');
+      const cancelEditBtn = document.getElementById('cancel-edit-btn');
+      const profileCard = document.querySelector('.profile-card');
+      const editProfileForm = document.querySelector('.edit-profile-form');
+      
+      editProfileBtn.addEventListener('click', function() {
+        profileCard.style.display = 'none';
+        editProfileForm.style.display = 'block';
+      });
+      
+      cancelEditBtn.addEventListener('click', function() {
+        profileCard.style.display = 'block';
+        editProfileForm.style.display = 'none';
+      });
+      
+      // Changement de mot de passe
+      const changePasswordBtn = document.getElementById('change-password-btn');
+      const cancelPasswordBtn = document.getElementById('cancel-password-btn');
+      const securityCard = document.querySelector('.security-card');
+      const changePasswordForm = document.querySelector('.change-password-form');
+      
+      changePasswordBtn.addEventListener('click', function() {
+        securityCard.style.display = 'none';
+        changePasswordForm.style.display = 'block';
+      });
+      
+      cancelPasswordBtn.addEventListener('click', function() {
+        securityCard.style.display = 'block';
+        changePasswordForm.style.display = 'none';
+      });
+      
+      // Toggle password visibility
+      const togglePasswordBtns = document.querySelectorAll('.toggle-password');
+      togglePasswordBtns.forEach(btn => {
+        btn.addEventListener('click', function() {
+          const input = this.previousElementSibling;
+          const icon = this.querySelector('i');
+          
+          if (input.type === 'password') {
+            input.type = 'text';
+            icon.classList.remove('fa-eye');
+            icon.classList.add('fa-eye-slash');
+          } else {
+            input.type = 'password';
+            icon.classList.remove('fa-eye-slash');
+            icon.classList.add('fa-eye');
+          }
+        });
+      });
+      
+      // Vérification de la force du mot de passe
+      const newPasswordInput = document.getElementById('new-password');
+      const confirmPasswordInput = document.getElementById('confirm-password');
+      const passwordMeter = document.getElementById('password-meter');
+      const passwordStrength = document.getElementById('password-strength');
+      
+      if (newPasswordInput) {
+        newPasswordInput.addEventListener('input', function() {
+          const password = this.value;
+          const strength = calculatePasswordStrength(password);
+          
+          // Mettre à jour la barre de force
+          passwordMeter.style.width = `${strength}%`;
+          
+          // Mettre à jour la couleur et le texte
+          if (strength < 25) {
+            passwordMeter.style.backgroundColor = '#e74c3c';
+            passwordStrength.textContent = 'Très faible';
+          } else if (strength < 50) {
+            passwordMeter.style.backgroundColor = '#f39c12';
+            passwordStrength.textContent = 'Faible';
+          } else if (strength < 75) {
+            passwordMeter.style.backgroundColor = '#f1c40f';
+            passwordStrength.textContent = 'Moyen';
+          } else if (strength < 100) {
+            passwordMeter.style.backgroundColor = '#2ecc71';
+            passwordStrength.textContent = 'Fort';
+          } else {
+            passwordMeter.style.backgroundColor = '#27ae60';
+            passwordStrength.textContent = 'Très fort';
+          }
+          
+          // Vérifier la correspondance avec la confirmation
+          if (confirmPasswordInput.value) {
+            checkPasswordMatch();
+          }
+        });
+        
+        confirmPasswordInput.addEventListener('input', checkPasswordMatch);
+      }
+      
+      function checkPasswordMatch() {
+        if (newPasswordInput.value === confirmPasswordInput.value) {
+          confirmPasswordInput.style.borderColor = '#2ecc71';
+          confirmPasswordInput.setCustomValidity('');
+        } else {
+          confirmPasswordInput.style.borderColor = '#e74c3c';
+          confirmPasswordInput.setCustomValidity('Les mots de passe ne correspondent pas');
+        }
+      }
+      
+      function calculatePasswordStrength(password) {
+        let strength = 0;
+        
+        // Critères de base
+        if (password.length > 0) strength += 10;
+        if (password.length > 8) strength += 20;
+        if (password.length > 12) strength += 10;
+        
+        // Complexité
+        if (/[A-Z]/.test(password)) strength += 15;
+        if (/[a-z]/.test(password)) strength += 15;
+        if (/[0-9]/.test(password)) strength += 15;
+        if (/[^A-Za-z0-9]/.test(password)) strength += 15;
+        
+        return Math.min(100, strength);
+      }
+      
+      // Gestion de la soumission du formulaire (à adapter selon votre backend)
+      document.getElementById('profile-form')?.addEventListener('submit', function(e) {
+        e.preventDefault();
+        // Simuler un succès
+        alert('Profil mis à jour avec succès !');
+        profileCard.style.display = 'block';
+        editProfileForm.style.display = 'none';
+      });
+      
+      document.getElementById('password-form')?.addEventListener('submit', function(e) {
+        e.preventDefault();
+        // Simuler un succès
+        alert('Mot de passe mis à jour avec succès !');
+        securityCard.style.display = 'block';
+        changePasswordForm.style.display = 'none';
+      });
+      
+      document.getElementById('save-preferences')?.addEventListener('click', function() {
+        // Simuler un succès
+        alert('Préférences enregistrées avec succès !');
+      });
+      
+      // Charger le mode sombre depuis localStorage s'il existe
+      if (localStorage.getItem('darkMode') === 'true') {
+        document.body.classList.add('dark-mode');
+        document.querySelector('#dark-mode-toggle i').classList.replace('fa-moon', 'fa-sun');
+      }
+    });
+  </script>
+
+  <style>
+    /* Styles spécifiques à la page de profil */
+    .profile-container {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 30px;
+    }
+    
+    .profile-section {
+      background-color: var(--background-card);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+    
+    .section-header {
+      padding: 20px;
+      border-bottom: 1px solid var(--divider-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .section-header h3 {
+      font-size: var(--font-size-xl);
+      font-weight: var(--font-weight-semibold);
+      color: var(--text-primary);
+    }
+    
+    .btn-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: none;
+      border: 1px solid var(--divider-color);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    
+    .btn-icon:hover {
+      background-color: var(--primary-color);
+      color: white;
+      border-color: var(--primary-color);
+    }
+    
+    /* Carte du profil */
+    .profile-card, .security-card, .preferences-card, .devices-card, .privacy-card {
+      padding: 20px;
+    }
+    
+    .profile-header {
+      display: flex;
+      align-items: center;
+      margin-bottom: 30px;
+    }
+    
+    .profile-avatar {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      background-color: var(--primary-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--primary-color);
+      font-size: 40px;
+      position: relative;
+      margin-right: 20px;
+    }
+    
+    .change-avatar-btn {
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background-color: var(--primary-color);
+      color: white;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+    
+    .change-avatar-btn:hover {
+      background-color: var(--primary-dark);
+    }
+    
+    .profile-name h3 {
+      font-size: var(--font-size-2xl);
+      margin-bottom: 5px;
+      color: var(--text-primary);
+    }
+    
+    .membership-badge {
+      font-size: var(--font-size-sm);
+      color: var(--text-muted);
+    }
+    
+    .detail-row {
+      display: flex;
+      margin-bottom: 20px;
+      padding-bottom: 15px;
+      border-bottom: 1px solid var(--divider-color);
+    }
+    
+    .detail-row:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+    
+    .detail-label {
+      width: 150px;
+      display: flex;
+      align-items: center;
+      color: var(--text-secondary);
+    }
+    
+    .detail-label i {
+      margin-right: 10px;
+      color: var(--primary-color);
+      width: 18px;
+    }
+    
+    .detail-value {
+      flex: 1;
+      color: var(--text-primary);
+    }
+    
+    /* Formulaire d'édition */
+    .edit-profile-form, .change-password-form {
+      padding: 20px;
+    }
+    
+    .form-group {
+      margin-bottom: 20px;
+    }
+    
+    .form-group label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: var(--font-weight-medium);
+      color: var(--text-secondary);
+      font-size: var(--font-size-sm);
+    }
+    
+    .form-control {
+      width: 100%;
+      padding: 12px 15px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      font-size: var(--font-size-md);
+      background-color: var(--background-white);
+      color: var(--text-primary);
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    
+    .form-control:focus {
+      outline: none;
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.25);
+    }
+    
+    .password-input {
+      position: relative;
+    }
+    
+    .toggle-password {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: color 0.3s ease;
+    }
+    
+    .toggle-password:hover {
+      color: var(--primary-color);
+    }
+    
+    .form-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 15px;
+      margin-top: 30px;
+    }
+    
+    .btn-primary, .btn-secondary {
+      padding: 10px 20px;
+      border-radius: var(--radius-md);
+      font-weight: var(--font-weight-medium);
+      cursor: pointer;
+      transition: background-color 0.3s ease, transform 0.2s ease;
+      border: none;
+    }
+    
+    .btn-primary {
+      background-color: var(--primary-color);
+      color: white;
+    }
+    
+    .btn-primary:hover {
+      background-color: var(--primary-dark);
+      transform: translateY(-2px);
+    }
+    
+    .btn-secondary {
+      background-color: var(--background-white);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+    }
+    
+    .btn-secondary:hover {
+      background-color: var(--divider-color);
+      transform: translateY(-2px);
+    }
+    
+    .btn-outline {
+      background-color: transparent;
+      border: 1px solid var(--primary-color);
+      color: var(--primary-color);
+    }
+    
+    .btn-outline:hover {
+      background-color: var(--primary-light);
+    }
+    
+    /* Force du mot de passe */
+    .password-strength {
+      height: 4px;
+      background-color: #eee;
+      margin-top: 8px;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    
+    .password-strength-meter {
+      height: 100%;
+      width: 0;
+      background-color: #e74c3c;
+      transition: width 0.3s ease, background-color 0.3s ease;
+    }
+    
+    .password-strength-text {
+      font-size: var(--font-size-xs);
+      color: var(--text-muted);
+      margin-top: 5px;
+    }
+    
+    /* Section sécurité */
+    .security-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 0;
+      border-bottom: 1px solid var(--divider-color);
+    }
+    
+    .security-item:last-child {
+      border-bottom: none;
+    }
+    
+    .security-info {
+      display: flex;
+      align-items: center;
+    }
+    
+    .security-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background-color: var(--primary-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--primary-color);
+      margin-right: 15px;
+    }
+    
+    .security-text h4 {
+      font-size: var(--font-size-md);
+      margin-bottom: 4px;
+      color: var(--text-primary);
+    }
+    
+    .security-text p {
+      font-size: var(--font-size-sm);
+      color: var(--text-muted);
+    }
+    
+    .btn-text {
+      background: none;
+      border: none;
+      color: var(--primary-color);
+      font-weight: var(--font-weight-medium);
+      cursor: pointer;
+      transition: color 0.3s ease;
+    }
+    
+    .btn-text:hover {
+      color: var(--primary-dark);
+      text-decoration: underline;
+    }
+    
+    .text-danger {
+      color: var(--danger-color);
+    }
+    
+    .text-danger:hover {
+      color: #c0392b;
+    }
+    
+    .text-warning {
+      color: var(--warning-color);
+    }
+    
+    .text-warning:hover {
+      color: #d35400;
+    }
+    
+    /* Toggle switch */
+    .toggle-switch {
+      position: relative;
+      display: inline-block;
+      width: 50px;
+      height: 24px;
+    }
+    
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    
+    .toggle-switch label {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #ccc;
+      transition: .4s;
+      border-radius: 34px;
+    }
+    
+    .toggle-switch label:before {
+      position: absolute;
+      content: "";
+      height: 16px;
+      width: 16px;
+      left: 4px;
+      bottom: 4px;
+      background-color: white;
+      transition: .4s;
+      border-radius: 50%;
+    }
+    
+    .toggle-switch input:checked + label {
+      background-color: var(--primary-color);
+    }
+    
+    .toggle-switch input:checked + label:before {
+      transform: translateX(26px);
+    }
+    
+    /* Préférences */
+    .preference-group {
+      margin-bottom: 25px;
+    }
+    
+    .preference-group h4 {
+      font-size: var(--font-size-md);
+      margin-bottom: 15px;
+      color: var(--text-primary);
+    }
+    
+    .preference-options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    
+    .radio-option, .checkbox-option {
+      display: flex;
+      align-items: center;
+    }
+    
+    .radio-option input, .checkbox-option input {
+      margin-right: 10px;
+    }
+    
+    /* Appareils connectés */
+    .device-item {
+      display: flex;
+      align-items: center;
+      padding: 20px 0;
+      border-bottom: 1px solid var(--divider-color);
+    }
+    
+    .device-item:last-child {
+      border-bottom: none;
+    }
+    
+    .device-item.active .device-icon {
+      background-color: rgba(46, 204, 113, 0.15);
+      color: #2ecc71;
+    }
+    
+    .device-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background-color: var(--primary-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--primary-color);
+      margin-right: 15px;
+    }
+    
+    .device-info {
+      flex: 1;
+    }
+    
+    .device-info h4 {
+      font-size: var(--font-size-md);
+      margin-bottom: 4px;
+      color: var(--text-primary);
+    }
+    
+    .device-info p {
+      font-size: var(--font-size-sm);
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    
+    .device-location {
+      font-size: var(--font-size-xs);
+      color: var(--text-muted);
+      background-color: var(--background-light);
+      padding: 2px 8px;
+      border-radius: 10px;
+    }
+    
+    .section-actions {
+      padding: 0 20px 20px;
+      display: flex;
+      justify-content: center;
+    }
+    
+    /* Section confidentialité */
+    .privacy-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 0;
+      border-bottom: 1px solid var(--divider-color);
+    }
+    
+    .privacy-item:last-child {
+      border-bottom: none;
+    }
+    
+    .privacy-info {
+      display: flex;
+      align-items: center;
+    }
+    
+    .privacy-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background-color: var(--primary-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--primary-color);
+      margin-right: 15px;
+    }
+    
+    .danger-icon {
+      background-color: rgba(231, 76, 60, 0.15);
+      color: #e74c3c;
+    }
+    
+    /* Responsive */
+    @media (max-width: 768px) {
+      .form-actions {
+        flex-direction: column;
+        gap: 10px;
+      }
+      
+      .btn-primary, .btn-secondary {
+        width: 100%;
+      }
+      
+      .device-item, .security-item, .privacy-item {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      
+      .device-info, .security-info, .privacy-info {
+        margin-bottom: 15px;
+      }
+      
+      .profile-header {
+        flex-direction: column;
+        text-align: center;
+      }
+      
+      .profile-avatar {
+        margin-right: 0;
+        margin-bottom: 20px;
+      }
+    }
+  </style>
+</body>
+</html>

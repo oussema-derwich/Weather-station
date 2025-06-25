@@ -15,32 +15,70 @@ fetch('/api/history')
           {
             label: 'Température (°C)',
             data: temps.reverse(),
-            borderColor: 'red',
-            fill: false
+            borderColor: '#4A90E2',
+            backgroundColor: 'rgba(74, 144, 226, 0.1)',
+            fill: true,
+            tension: 0.4
           },
           {
             label: 'Humidité (%)',
             data: hums.reverse(),
-            borderColor: 'blue',
-            fill: false
+            borderColor: '#50E3C2',
+            backgroundColor: 'rgba(80, 227, 194, 0.1)',
+            fill: true,
+            tension: 0.4
           },
           {
             label: 'Pression (hPa)',
             data: press.reverse(),
-            borderColor: 'green',
-            fill: false
+            borderColor: '#F5A623',
+            backgroundColor: 'rgba(245, 166, 35, 0.1)',
+            fill: true,
+            tension: 0.4
           }
         ]
       },
       options: {
         responsive: true,
+        plugins: {
+          title: {
+            display: true,
+            text: 'Données météorologiques récentes',
+            font: {
+              family: 'Montserrat, sans-serif',
+              size: 16,
+              weight: 'bold'
+            },
+            padding: {
+              top: 10,
+              bottom: 20
+            }
+          },
+          legend: {
+            position: 'top'
+          },
+          tooltip: {
+            mode: 'index',
+            intersect: false
+          }
+        },
         animation: {
-          easing: 'easeOutQuart',  // smoother easing
+          easing: 'easeOutQuart',
           duration: 1200
         },
         scales: {
           y: {
-            beginAtZero: false
+            beginAtZero: false,
+            title: {
+              display: true,
+              text: 'Valeurs'
+            }
+          },
+          x: {
+            title: {
+              display: true,
+              text: 'Heure'
+            }
           }
         }
       }

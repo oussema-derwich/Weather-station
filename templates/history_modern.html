@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MétéoSense | Historique</title>
+  
+  <!-- Font Awesome pour les icônes -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Chart.js pour les graphiques -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <!-- ApexCharts pour des graphiques plus avancés -->
+  <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+  
+  <!-- Styles personnalisés -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/modern-theme.css') }}" />
+</head>
+
+<body>
+  <!-- Barre de navigation latérale -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">
+        <i class="fas fa-cloud-sun-rain logo-icon"></i>
+        <h1>MétéoSense</h1>
+      </div>
+      <button id="sidebar-toggle" class="sidebar-toggle">
+        <i class="fas fa-bars"></i>
+      </button>
+    </div>
+    
+    <div class="sidebar-content">
+      <nav class="main-nav">
+        <ul>
+          <li class="nav-item">
+            <a href="{{ url_for('dashboard') }}">
+              <i class="fas fa-home"></i>
+              <span>Tableau de bord</span>
+            </a>
+          </li>
+          <li class="nav-item active">
+            <a href="{{ url_for('history') }}">
+              <i class="fas fa-chart-line"></i>
+              <span>Historique</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="{{ url_for('profile') }}">
+              <i class="fas fa-user"></i>
+              <span>Profil</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="#">
+              <i class="fas fa-map-marker-alt"></i>
+              <span>Carte</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="#">
+              <i class="fas fa-cog"></i>
+              <span>Paramètres</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+      
+      <div class="weather-preview">
+        <div class="current-weather">
+          <div class="weather-icon">
+            <i class="fas fa-sun"></i>
+          </div>
+          <div class="weather-info">
+            <h3>Tunisie</h3>
+            <span class="temp">{{ latest.temperature }}°C</span>
+          </div>
+        </div>
+      </div>
+      
+      <div class="sidebar-footer">
+        <a href="{{ url_for('login') }}" class="logout-btn">
+          <i class="fas fa-sign-out-alt"></i>
+          <span>Déconnexion</span>
+        </a>
+        <div class="theme-toggle">
+          <button id="dark-mode-toggle">
+            <i class="fas fa-moon"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Contenu principal -->
+  <main class="main-content">
+    <header class="content-header">
+      <div class="header-left">
+        <h2>Historique des données</h2>
+        <p class="date-time">
+          {% set jour = latest.timestamp.strftime('%A') %}
+          {% set jour_fr = {
+            'Monday': 'Lundi',
+            'Tuesday': 'Mardi',
+            'Wednesday': 'Mercredi',
+            'Thursday': 'Jeudi',
+            'Friday': 'Vendredi',
+            'Saturday': 'Samedi',
+            'Sunday': 'Dimanche'
+          } %}
+          {% set mois = latest.timestamp.strftime('%B') %}
+          {% set mois_fr = {
+            'January': 'janvier',
+            'February': 'février',
+            'March': 'mars',
+            'April': 'avril',
+            'May': 'mai',
+            'June': 'juin',
+            'July': 'juillet',
+            'August': 'août',
+            'September': 'septembre',
+            'October': 'octobre',
+            'November': 'novembre',
+            'December': 'décembre'
+          } %}
+          {{ jour_fr[jour] }} {{ latest.timestamp.strftime('%d') }} {{ mois_fr[mois] }} {{ latest.timestamp.strftime('%Y, %H:%M') }}
+        </p>
+      </div>
+      <div class="header-right">
+        <div class="search-bar">
+          <input type="text" placeholder="Rechercher une date...">
+          <button><i class="fas fa-search"></i></button>
+        </div>
+        <div class="user-info">
+          <span>{{ username }}</span>
+          <div class="user-avatar">
+            <i class="fas fa-user-circle"></i>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Filtres et contrôles d'historique -->
+    <section class="history-controls">
+      <div class="control-group">
+        <div class="filter-group">
+          <label for="date-range">Période :</label>
+          <select id="date-range" class="form-control">
+            <option value="day">Aujourd'hui</option>
+            <option value="week">7 derniers jours</option>
+            <option value="month" selected>30 derniers jours</option>
+            <option value="year">12 derniers mois</option>
+            <option value="custom">Personnalisé</option>
+          </select>
+        </div>
+        
+        <div class="date-picker-group" id="custom-dates" style="display: none;">
+          <div class="date-input">
+            <label for="start-date">Début :</label>
+            <input type="date" id="start-date" class="form-control">
+          </div>
+          <div class="date-input">
+            <label for="end-date">Fin :</label>
+            <input type="date" id="end-date" class="form-control">
+          </div>
+        </div>
+        
+        <div class="filter-group">
+          <label for="data-type">Type de données :</label>
+          <select id="data-type" class="form-control">
+            <option value="all" selected>Toutes les données</option>
+            <option value="temperature">Température</option>
+            <option value="humidity">Humidité</option>
+            <option value="pressure">Pression</option>
+            <option value="wind">Vent</option>
+          </select>
+        </div>
+        
+        <button id="apply-filters" class="btn-primary">
+          <i class="fas fa-filter"></i> Appliquer
+        </button>
+        
+        <button id="export-data" class="btn-secondary">
+          <i class="fas fa-download"></i> Exporter
+        </button>
+      </div>
+    </section>
+
+    <!-- Statistiques rapides -->
+    <section class="stats-summary">
+      <div class="stat-cards">
+        <div class="stat-card">
+          <div class="stat-icon">
+            <i class="fas fa-temperature-high"></i>
+          </div>
+          <div class="stat-info">
+            <h3>Température</h3>
+            <div class="stat-values">
+              <div class="stat-value">
+                <span class="value">{{ "%.1f"|format(history_stats.temp_avg) }}°C</span>
+                <span class="label">Moyenne</span>
+              </div>
+              <div class="stat-value">
+                <span class="value">{{ "%.1f"|format(history_stats.temp_max) }}°C</span>
+                <span class="label">Max</span>
+              </div>
+              <div class="stat-value">
+                <span class="value">{{ "%.1f"|format(history_stats.temp_min) }}°C</span>
+                <span class="label">Min</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="stat-card">
+          <div class="stat-icon">
+            <i class="fas fa-tint"></i>
+          </div>
+          <div class="stat-info">
+            <h3>Humidité</h3>
+            <div class="stat-values">
+              <div class="stat-value">
+                <span class="value">{{ "%.1f"|format(history_stats.humidity_avg) }}%</span>
+                <span class="label">Moyenne</span>
+              </div>
+              <div class="stat-value">
+                <span class="value">{{ "%.1f"|format(history_stats.humidity_max) }}%</span>
+                <span class="label">Max</span>
+              </div>
+              <div class="stat-value">
+                <span class="value">{{ "%.1f"|format(history_stats.humidity_min) }}%</span>
+                <span class="label">Min</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="stat-card">
+          <div class="stat-icon">
+            <i class="fas fa-compress-alt"></i>
+          </div>
+          <div class="stat-info">
+            <h3>Pression</h3>
+            <div class="stat-values">
+              <div class="stat-value">
+                <span class="value">{{ "%.1f"|format(history_stats.pressure_avg) }} hPa</span>
+                <span class="label">Moyenne</span>
+              </div>
+              <div class="stat-value">
+                <span class="value">{{ "%.1f"|format(history_stats.pressure_max) }} hPa</span>
+                <span class="label">Max</span>
+              </div>
+              <div class="stat-value">
+                <span class="value">{{ "%.1f"|format(history_stats.pressure_min) }} hPa</span>
+                <span class="label">Min</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Graphiques d'historique -->
+    <section class="history-charts">
+      <div class="chart-card">
+        <div class="chart-header">
+          <h4><i class="fas fa-chart-line"></i> Évolution des températures</h4>
+          <div class="chart-controls">
+            <button class="btn-chart active" data-view="daily">Jour</button>
+            <button class="btn-chart" data-view="weekly">Semaine</button>
+            <button class="btn-chart" data-view="monthly">Mois</button>
+          </div>
+        </div>
+        <div class="chart-body">
+          <div id="temperatureHistoryChart"></div>
+        </div>
+      </div>
+      
+      <div class="chart-card">
+        <div class="chart-header">
+          <h4><i class="fas fa-chart-bar"></i> Comparaison des paramètres</h4>
+          <div class="chart-controls">
+            <button class="btn-chart active" data-view="humidity">Humidité</button>
+            <button class="btn-chart" data-view="pressure">Pression</button>
+            <button class="btn-chart" data-view="combined">Combiné</button>
+          </div>
+        </div>
+        <div class="chart-body">
+          <div id="parametersComparisonChart"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tableau des données -->
+    <section class="data-table-section">
+      <div class="section-header">
+        <h3>Journal des mesures</h3>
+        <div class="table-controls">
+          <select id="entries-per-page" class="form-control">
+            <option value="10">10 par page</option>
+            <option value="25" selected>25 par page</option>
+            <option value="50">50 par page</option>
+            <option value="100">100 par page</option>
+          </select>
+          
+          <div class="pagination">
+            <button class="pagination-btn" disabled><i class="fas fa-chevron-left"></i></button>
+            <span class="pagination-info">Page 1 sur 5</span>
+            <button class="pagination-btn"><i class="fas fa-chevron-right"></i></button>
+          </div>
+        </div>
+      </div>
+      
+      <div class="data-table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Heure</th>
+              <th>Température</th>
+              <th>Humidité</th>
+              <th>Pression</th>
+              <th>Précipitations</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for record in history_data %}
+            <tr>
+              <td>{{ record.timestamp.strftime('%d/%m/%Y') }}</td>
+              <td>{{ record.timestamp.strftime('%H:%M') }}</td>
+              <td>{{ "%.1f"|format(record.temperature) }}°C</td>
+              <td>{{ "%.1f"|format(record.humidity) }}%</td>
+              <td>{{ "%.1f"|format(record.pressure) }} hPa</td>
+              <td>{{ "%.1f"|format(record.precipitation) }} mm</td>
+              <td>
+                <button class="btn-icon" title="Voir détails">
+                  <i class="fas fa-eye"></i>
+                </button>
+                <button class="btn-icon" title="Exporter">
+                  <i class="fas fa-download"></i>
+                </button>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Scripts -->
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      // Gestionnaire pour le sidebar toggle
+      document.getElementById('sidebar-toggle').addEventListener('click', function() {
+        document.body.classList.toggle('sidebar-collapsed');
+      });
+      
+      // Gestionnaire pour le mode sombre
+      document.getElementById('dark-mode-toggle').addEventListener('click', function() {
+        document.body.classList.toggle('dark-mode');
+        const icon = this.querySelector('i');
+        if (document.body.classList.contains('dark-mode')) {
+          icon.classList.remove('fa-moon');
+          icon.classList.add('fa-sun');
+        } else {
+          icon.classList.remove('fa-sun');
+          icon.classList.add('fa-moon');
+        }
+        
+        // Mettre à jour les graphiques pour le mode sombre/clair
+        updateChartsTheme();
+      });
+      
+      // Afficher le sélecteur de dates personnalisées si nécessaire
+      document.getElementById('date-range').addEventListener('change', function() {
+        const customDatesDiv = document.getElementById('custom-dates');
+        if (this.value === 'custom') {
+          customDatesDiv.style.display = 'flex';
+        } else {
+          customDatesDiv.style.display = 'none';
+        }
+      });
+      
+      // Données d'exemple pour les graphiques
+      const tempData = {
+        dates: Array.from({length: 30}, (_, i) => {
+          const date = new Date();
+          date.setDate(date.getDate() - 29 + i);
+          return date.toLocaleDateString('fr-FR');
+        }),
+        temperatures: Array.from({length: 30}, () => Math.floor(Math.random() * 15) + 15)
+      };
+      
+      const humidityData = {
+        dates: tempData.dates,
+        values: Array.from({length: 30}, () => Math.floor(Math.random() * 50) + 30)
+      };
+      
+      const pressureData = {
+        dates: tempData.dates,
+        values: Array.from({length: 30}, () => Math.floor(Math.random() * 40) + 990)
+      };
+      
+      // Création des graphiques
+      function createTemperatureChart() {
+        const options = {
+          series: [{
+            name: 'Température',
+            data: tempData.temperatures
+          }],
+          chart: {
+            height: 350,
+            type: 'line',
+            zoom: {
+              enabled: true
+            },
+            toolbar: {
+              show: true,
+              tools: {
+                download: true,
+                selection: true,
+                zoom: true,
+                zoomin: true,
+                zoomout: true,
+                pan: true,
+                reset: true
+              }
+            },
+            fontFamily: 'Montserrat, sans-serif'
+          },
+          colors: ['#4A90E2'],
+          stroke: {
+            curve: 'smooth',
+            width: 3
+          },
+          grid: {
+            borderColor: 'rgba(255, 255, 255, 0.1)',
+            row: {
+              colors: ['transparent', 'transparent'],
+              opacity: 0.2
+            }
+          },
+          markers: {
+            size: 4
+          },
+          xaxis: {
+            categories: tempData.dates,
+            labels: {
+              style: {
+                colors: 'var(--text-muted)'
+              }
+            }
+          },
+          yaxis: {
+            title: {
+              text: 'Température (°C)',
+              style: {
+                color: 'var(--text-muted)'
+              }
+            },
+            labels: {
+              style: {
+                colors: 'var(--text-muted)'
+              }
+            }
+          },
+          tooltip: {
+            theme: document.body.classList.contains('dark-mode') ? 'dark' : 'light'
+          },
+          annotations: {
+            yaxis: [{
+              y: Math.max(...tempData.temperatures),
+              borderColor: '#FF4560',
+              label: {
+                borderColor: '#FF4560',
+                style: {
+                  color: '#fff',
+                  background: '#FF4560'
+                },
+                text: 'Max: ' + Math.max(...tempData.temperatures) + '°C'
+              }
+            }, {
+              y: Math.min(...tempData.temperatures),
+              borderColor: '#775DD0',
+              label: {
+                borderColor: '#775DD0',
+                style: {
+                  color: '#fff',
+                  background: '#775DD0'
+                },
+                text: 'Min: ' + Math.min(...tempData.temperatures) + '°C'
+              }
+            }]
+          }
+        };
+
+        const chart = new ApexCharts(document.querySelector("#temperatureHistoryChart"), options);
+        chart.render();
+        return chart;
+      }
+      
+      function createParametersChart() {
+        const options = {
+          series: [{
+            name: 'Humidité',
+            type: 'area',
+            data: humidityData.values
+          }],
+          chart: {
+            height: 350,
+            type: 'line',
+            stacked: false,
+            toolbar: {
+              show: true
+            },
+            fontFamily: 'Montserrat, sans-serif'
+          },
+          colors: ['#50E3C2'],
+          stroke: {
+            curve: 'smooth',
+            width: 3
+          },
+          fill: {
+            type: 'gradient',
+            gradient: {
+              opacityFrom: 0.6,
+              opacityTo: 0.1
+            }
+          },
+          markers: {
+            size: 3
+          },
+          xaxis: {
+            categories: humidityData.dates,
+            labels: {
+              style: {
+                colors: 'var(--text-muted)'
+              }
+            }
+          },
+          yaxis: {
+            title: {
+              text: 'Humidité (%)',
+              style: {
+                color: 'var(--text-muted)'
+              }
+            },
+            min: 0,
+            max: 100,
+            labels: {
+              style: {
+                colors: 'var(--text-muted)'
+              }
+            }
+          },
+          tooltip: {
+            theme: document.body.classList.contains('dark-mode') ? 'dark' : 'light'
+          }
+        };
+
+        const chart = new ApexCharts(document.querySelector("#parametersComparisonChart"), options);
+        chart.render();
+        return chart;
+      }
+      
+      // Initialisation des graphiques
+      const tempChart = createTemperatureChart();
+      const paramsChart = createParametersChart();
+      
+      // Mise à jour du thème des graphiques
+      function updateChartsTheme() {
+        const theme = document.body.classList.contains('dark-mode') ? 'dark' : 'light';
+        tempChart.updateOptions({
+          tooltip: { theme: theme }
+        });
+        paramsChart.updateOptions({
+          tooltip: { theme: theme }
+        });
+      }
+      
+      // Changement de vue pour le graphique de température
+      document.querySelectorAll('.chart-controls .btn-chart').forEach(btn => {
+        btn.addEventListener('click', function() {
+          const viewType = this.getAttribute('data-view');
+          
+          // Activer le bouton cliqué et désactiver les autres
+          this.parentNode.querySelectorAll('.btn-chart').forEach(el => {
+            el.classList.remove('active');
+          });
+          this.classList.add('active');
+          
+          // Mise à jour du graphique selon la vue sélectionnée
+          if (this.parentNode.parentNode.querySelector('h4').textContent.includes('température')) {
+            // Mise à jour du graphique de température
+            let newData;
+            if (viewType === 'daily') {
+              newData = tempData.temperatures.slice(-7);
+              tempChart.updateOptions({
+                xaxis: {
+                  categories: tempData.dates.slice(-7)
+                }
+              });
+            } else if (viewType === 'weekly') {
+              newData = tempData.temperatures.slice(-14);
+              tempChart.updateOptions({
+                xaxis: {
+                  categories: tempData.dates.slice(-14)
+                }
+              });
+            } else {
+              newData = tempData.temperatures;
+              tempChart.updateOptions({
+                xaxis: {
+                  categories: tempData.dates
+                }
+              });
+            }
+            
+            tempChart.updateSeries([{
+              name: 'Température',
+              data: newData
+            }]);
+          } else {
+            // Mise à jour du graphique de paramètres
+            if (viewType === 'humidity') {
+              paramsChart.updateOptions({
+                yaxis: {
+                  title: { text: 'Humidité (%)' },
+                  min: 0,
+                  max: 100
+                }
+              });
+              
+              paramsChart.updateSeries([{
+                name: 'Humidité',
+                type: 'area',
+                data: humidityData.values
+              }]);
+            } else if (viewType === 'pressure') {
+              paramsChart.updateOptions({
+                yaxis: {
+                  title: { text: 'Pression (hPa)' },
+                  min: 980,
+                  max: 1040
+                }
+              });
+              
+              paramsChart.updateSeries([{
+                name: 'Pression',
+                type: 'area',
+                data: pressureData.values
+              }]);
+            } else {
+              // Vue combinée
+              paramsChart.updateOptions({
+                yaxis: [{
+                  title: { text: 'Humidité (%)' },
+                  min: 0,
+                  max: 100
+                }, {
+                  opposite: true,
+                  title: { text: 'Pression (hPa)' },
+                  min: 980,
+                  max: 1040
+                }]
+              });
+              
+              paramsChart.updateSeries([{
+                name: 'Humidité',
+                type: 'area',
+                data: humidityData.values
+              }, {
+                name: 'Pression',
+                type: 'line',
+                data: pressureData.values
+              }]);
+            }
+          }
+        });
+      });
+      
+      // Exemple de données pour le tableau
+      if (!document.querySelector('.data-table tbody tr')) {
+        const tableBody = document.querySelector('.data-table tbody');
+        for (let i = 0; i < 25; i++) {
+          const date = new Date();
+          date.setDate(date.getDate() - i);
+          
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td>${date.toLocaleDateString('fr-FR')}</td>
+            <td>${String(Math.floor(Math.random() * 24)).padStart(2, '0')}:${String(Math.floor(Math.random() * 60)).padStart(2, '0')}</td>
+            <td>${(Math.random() * 15 + 15).toFixed(1)}°C</td>
+            <td>${(Math.random() * 50 + 30).toFixed(1)}%</td>
+            <td>${(Math.random() * 40 + 990).toFixed(1)} hPa</td>
+            <td>${(Math.random() * 5).toFixed(1)} mm</td>
+            <td>
+              <button class="btn-icon" title="Voir détails">
+                <i class="fas fa-eye"></i>
+              </button>
+              <button class="btn-icon" title="Exporter">
+                <i class="fas fa-download"></i>
+              </button>
+            </td>
+          `;
+          tableBody.appendChild(row);
+        }
+      }
+      
+      // Initialiser l'état du thème depuis localStorage s'il existe
+      if (localStorage.getItem('darkMode') === 'true') {
+        document.body.classList.add('dark-mode');
+        document.querySelector('#dark-mode-toggle i').classList.replace('fa-moon', 'fa-sun');
+        updateChartsTheme();
+      }
+    });
+  </script>
+
+  <style>
+    /* Styles spécifiques à la page d'historique */
+    .history-controls {
+      background-color: var(--background-card);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      padding: 20px;
+      margin-bottom: 30px;
+    }
+    
+    .control-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      align-items: flex-end;
+    }
+    
+    .filter-group {
+      flex: 1;
+      min-width: 200px;
+    }
+    
+    .filter-group label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: var(--font-weight-medium);
+      color: var(--text-secondary);
+    }
+    
+    .form-control {
+      width: 100%;
+      padding: 10px 15px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+      background-color: var(--background-white);
+      color: var(--text-primary);
+      font-size: var(--font-size-md);
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    
+    .form-control:focus {
+      outline: none;
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.25);
+    }
+    
+    .date-picker-group {
+      display: flex;
+      gap: 15px;
+      width: 100%;
+    }
+    
+    .date-input {
+      flex: 1;
+    }
+    
+    .btn-primary, .btn-secondary {
+      padding: 10px 20px;
+      border-radius: var(--radius-md);
+      font-weight: var(--font-weight-medium);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: background-color 0.3s ease, transform 0.2s ease;
+      border: none;
+    }
+    
+    .btn-primary {
+      background-color: var(--primary-color);
+      color: white;
+    }
+    
+    .btn-primary:hover {
+      background-color: var(--primary-dark);
+      transform: translateY(-2px);
+    }
+    
+    .btn-secondary {
+      background-color: var(--background-white);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+    }
+    
+    .btn-secondary:hover {
+      background-color: var(--divider-color);
+      transform: translateY(-2px);
+    }
+    
+    /* Statistiques */
+    .stats-summary {
+      margin-bottom: 30px;
+    }
+    
+    .stat-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+    }
+    
+    .stat-card {
+      background-color: var(--background-card);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    
+    .stat-card:hover {
+      transform: translateY(-5px);
+      box-shadow: var(--shadow-lg);
+    }
+    
+    .stat-icon {
+      width: 60px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      margin-right: 20px;
+      font-size: 24px;
+    }
+    
+    .stat-card:nth-child(1) .stat-icon {
+      background-color: rgba(74, 144, 226, 0.15);
+      color: var(--primary-color);
+    }
+    
+    .stat-card:nth-child(2) .stat-icon {
+      background-color: rgba(80, 227, 194, 0.15);
+      color: var(--secondary-color);
+    }
+    
+    .stat-card:nth-child(3) .stat-icon {
+      background-color: rgba(245, 166, 35, 0.15);
+      color: var(--accent-color);
+    }
+    
+    .stat-info {
+      flex: 1;
+    }
+    
+    .stat-info h3 {
+      margin-bottom: 15px;
+      font-weight: var(--font-weight-medium);
+      color: var(--text-primary);
+    }
+    
+    .stat-values {
+      display: flex;
+      justify-content: space-between;
+    }
+    
+    .stat-value {
+      text-align: center;
+    }
+    
+    .stat-value .value {
+      display: block;
+      font-size: var(--font-size-xl);
+      font-weight: var(--font-weight-bold);
+      margin-bottom: 5px;
+    }
+    
+    .stat-value .label {
+      font-size: var(--font-size-xs);
+      color: var(--text-muted);
+    }
+    
+    /* Graphiques */
+    .history-charts {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 30px;
+      margin-bottom: 30px;
+    }
+    
+    .chart-card {
+      background-color: var(--background-card);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+    
+    .chart-header {
+      padding: 20px;
+      border-bottom: 1px solid var(--divider-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .chart-header h4 {
+      font-weight: var(--font-weight-semibold);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-primary);
+    }
+    
+    .chart-header h4 i {
+      color: var(--primary-color);
+    }
+    
+    .chart-controls {
+      display: flex;
+      gap: 8px;
+    }
+    
+    .btn-chart {
+      padding: 6px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--divider-color);
+      background: none;
+      color: var(--text-muted);
+      font-size: var(--font-size-sm);
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    
+    .btn-chart:hover {
+      background-color: var(--divider-color);
+      color: var(--text-primary);
+    }
+    
+    .btn-chart.active {
+      background-color: var(--primary-color);
+      color: white;
+      border-color: var(--primary-color);
+    }
+    
+    .chart-body {
+      padding: 20px;
+      height: 400px;
+    }
+    
+    /* Tableau de données */
+    .data-table-section {
+      margin-bottom: 30px;
+    }
+    
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    
+    .section-header h3 {
+      font-weight: var(--font-weight-semibold);
+      color: var(--text-primary);
+    }
+    
+    .table-controls {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    
+    .pagination {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    
+    .pagination-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: none;
+      border: 1px solid var(--divider-color);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    
+    .pagination-btn:hover:not([disabled]) {
+      background-color: var(--primary-color);
+      color: white;
+      border-color: var(--primary-color);
+    }
+    
+    .pagination-btn[disabled] {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    
+    .pagination-info {
+      font-size: var(--font-size-sm);
+      color: var(--text-muted);
+    }
+    
+    .data-table-container {
+      background-color: var(--background-card);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+    
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    
+    .data-table th {
+      background-color: var(--background-light);
+      color: var(--text-secondary);
+      font-weight: var(--font-weight-semibold);
+      text-align: left;
+      padding: 15px 20px;
+      font-size: var(--font-size-sm);
+    }
+    
+    .data-table td {
+      padding: 15px 20px;
+      border-top: 1px solid var(--divider-color);
+      color: var(--text-primary);
+    }
+    
+    .data-table tbody tr:hover {
+      background-color: var(--primary-light);
+    }
+    
+    .btn-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: none;
+      border: 1px solid var(--divider-color);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.3s ease;
+      margin-right: 5px;
+    }
+    
+    .btn-icon:hover {
+      background-color: var(--primary-color);
+      color: white;
+      border-color: var(--primary-color);
+    }
+    
+    /* Adaptations responsive */
+    @media (max-width: 768px) {
+      .control-group {
+        flex-direction: column;
+      }
+      
+      .date-picker-group {
+        flex-direction: column;
+      }
+      
+      .stat-cards {
+        grid-template-columns: 1fr;
+      }
+      
+      .table-controls {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+      }
+      
+      .data-table {
+        display: block;
+        overflow-x: auto;
+      }
+    }
+  </style>
+</body>
+</html>

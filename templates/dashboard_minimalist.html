@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MétéoSense | Votre Station Météo Connectée</title>
+  
+  <!-- Font Awesome pour les icônes -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- ApexCharts pour les graphiques avancés -->
+  <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+  
+  <!-- Styles personnalisés -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/minimalist-theme.css') }}" />
+</head>
+
+<body>
+  <div class="app-container">
+    <!-- En-tête fixe -->
+    <header class="app-header">
+      <div class="brand">
+        <i class="fas fa-cloud-sun-rain"></i>
+        <h1>MétéoSense</h1>
+      </div>
+      
+      <div class="header-center">
+        <div class="location-selector">
+          <i class="fas fa-map-marker-alt"></i>
+          <select id="location-select">
+            <option value="tunis" selected>Tunisie</option>
+            <option value="sfax">Sfax</option>
+            <option value="sousse">Sousse</option>
+            <option value="kairouan">Kairouan</option>
+          </select>
+        </div>
+      </div>
+      
+      <div class="header-actions">
+        <button id="toggle-menu" class="icon-button">
+          <i class="fas fa-bars"></i>
+        </button>
+        <button id="toggle-theme" class="icon-button">
+          <i class="fas fa-moon"></i>
+        </button>
+      </div>
+    </header>
+  
+    <!-- Contenu principal avec navigation latérale -->
+    <div class="main-container">
+      <!-- Navigation latérale -->
+      <aside class="sidebar">
+        <nav class="main-nav">
+          <a href="{{ url_for('dashboard') }}" class="nav-item active">
+            <i class="fas fa-home"></i>
+            <span>Tableau de bord</span>
+          </a>
+          <a href="{{ url_for('history') }}" class="nav-item">
+            <i class="fas fa-chart-line"></i>
+            <span>Historique</span>
+          </a>
+          <a href="{{ url_for('profile') }}" class="nav-item">
+            <i class="fas fa-user"></i>
+            <span>Profil</span>
+          </a>
+          <a href="#" class="nav-item">
+            <i class="fas fa-map"></i>
+            <span>Carte</span>
+          </a>
+          <a href="#" class="nav-item">
+            <i class="fas fa-cog"></i>
+            <span>Paramètres</span>
+          </a>
+        </nav>
+        
+        <div class="user-section">
+          <div class="user-info">
+            <div class="user-avatar">
+              <i class="fas fa-user-circle"></i>
+            </div>
+            <span>{{ username }}</span>
+          </div>
+          <a href="{{ url_for('login') }}" class="logout-link">
+            <i class="fas fa-sign-out-alt"></i>
+            <span>Déconnexion</span>
+          </a>
+        </div>
+      </aside>
+      
+      <!-- Contenu principal -->
+      <main class="content">
+        <div class="page-header">
+          <h2>Tableau de bord</h2>
+          <p class="date-display">
+            {% set jour = latest.timestamp.strftime('%A') %}
+            {% set jour_fr = {
+              'Monday': 'Lundi',
+              'Tuesday': 'Mardi',
+              'Wednesday': 'Mercredi',
+              'Thursday': 'Jeudi',
+              'Friday': 'Vendredi',
+              'Saturday': 'Samedi',
+              'Sunday': 'Dimanche'
+            } %}
+            {% set mois = latest.timestamp.strftime('%B') %}
+            {% set mois_fr = {
+              'January': 'janvier',
+              'February': 'février',
+              'March': 'mars',
+              'April': 'avril',
+              'May': 'mai',
+              'June': 'juin',
+              'July': 'juillet',
+              'August': 'août',
+              'September': 'septembre',
+              'October': 'octobre',
+              'November': 'novembre',
+              'December': 'décembre'
+            } %}
+            {{ jour_fr[jour] }} {{ latest.timestamp.strftime('%d') }} {{ mois_fr[mois] }} {{ latest.timestamp.strftime('%Y') }}
+          </p>
+        </div>
+        
+        <!-- Résumé météo actuel - Design simplifié -->
+        <section class="current-weather-section">
+          <div class="weather-overview">
+            <div class="current-temp">
+              <h3>{{ latest.temperature }}°C</h3>
+              <p>Température actuelle</p>
+              <span class="update-time">Mise à jour à {{ latest.timestamp.strftime('%H:%M') }}</span>
+            </div>
+            
+            <div class="weather-icon">
+              <i class="fas fa-sun"></i>
+            </div>
+          </div>
+          
+          <div class="weather-details">
+            <div class="detail-item">
+              <i class="fas fa-tint"></i>
+              <div class="detail-info">
+                <span class="value">{{ latest.humidity }}%</span>
+                <span class="label">Humidité</span>
+              </div>
+            </div>
+            <div class="detail-item">
+              <i class="fas fa-wind"></i>
+              <div class="detail-info">
+                <span class="value">12 km/h</span>
+                <span class="label">Vent</span>
+              </div>
+            </div>
+            <div class="detail-item">
+              <i class="fas fa-compress-alt"></i>
+              <div class="detail-info">
+                <span class="value">{{ latest.pressure }} hPa</span>
+                <span class="label">Pression</span>
+              </div>
+            </div>
+            <div class="detail-item">
+              <i class="fas fa-sun"></i>
+              <div class="detail-info">
+                <span class="value">UV 5</span>
+                <span class="label">Indice UV</span>
+              </div>
+            </div>
+          </div>
+          
+          {% if alert %}
+          <div class="weather-alerts">
+            {% for alert_message in alert %}
+            <div class="alert">
+              <i class="fas fa-exclamation-triangle"></i>
+              <span>{{ alert_message }}</span>
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </section>
+        
+        <!-- Périodes et graphiques -->
+        <section class="weather-charts">
+          <div class="section-header">
+            <h3>Données météorologiques</h3>
+            <div class="time-controls">
+              <button id="period-day" class="time-btn active" data-period="day">Aujourd'hui</button>
+              <button id="period-week" class="time-btn" data-period="week">Semaine</button>
+              <button id="period-month" class="time-btn" data-period="month">Mois</button>
+            </div>
+          </div>
+          
+          <div class="chart-container">
+            <div id="combinedChart"></div>
+          </div>
+        </section>
+        
+        <!-- Prévisions 7 jours - Design minimaliste -->
+        <section class="forecast-section">
+          <div class="section-header">
+            <h3>Prévisions à 7 jours</h3>
+          </div>
+          
+          <div class="forecast-container">
+            {% for day in six_day_weather %}
+            <div class="forecast-day">
+              <div class="day-name">
+                {% if day.date.split()[0] == 'Monday' %}Lun
+                {% elif day.date.split()[0] == 'Tuesday' %}Mar
+                {% elif day.date.split()[0] == 'Wednesday' %}Mer
+                {% elif day.date.split()[0] == 'Thursday' %}Jeu
+                {% elif day.date.split()[0] == 'Friday' %}Ven
+                {% elif day.date.split()[0] == 'Saturday' %}Sam
+                {% elif day.date.split()[0] == 'Sunday' %}Dim
+                {% else %}{{ day.date.split()[0] }}{% endif %}
+              </div>
+              
+              {% set mois_num = {'janvier': 1, 'février': 2, 'mars': 3, 'avril': 4, 'mai': 5, 'juin': 6, 'juillet': 7, 'août': 8, 'septembre': 9, 'octobre': 10, 'novembre': 11, 'décembre': 12} %}
+              <div class="forecast-date">{{ day.date.split()[1] }}/{{ mois_num[day.date.split()[2]] }}</div>
+              
+              <div class="forecast-icon">
+                {% if day.precipitation > 1 %}
+                <i class="fas fa-cloud-rain"></i>
+                {% elif day.temp_max > 25 %}
+                <i class="fas fa-sun"></i>
+                {% else %}
+                <i class="fas fa-cloud-sun"></i>
+                {% endif %}
+              </div>
+              
+              <div class="forecast-temp">
+                <span class="max">{{ "%.1f"|format(day.temp_max) }}°</span>
+                <span class="min">{{ "%.1f"|format(day.temp_max - 5) }}°</span>
+              </div>
+              
+              <div class="forecast-details">
+                <div class="detail">
+                  <i class="fas fa-tint"></i>
+                  <span>{{ day.humidity }}%</span>
+                </div>
+                <div class="detail">
+                  <i class="fas fa-cloud-rain"></i>
+                  <span>{{ day.precipitation }}mm</span>
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </section>
+        
+        <!-- Recommandations -->
+        <section class="recommendations-section">
+          <div class="section-header">
+            <h3>Recommandations du jour</h3>
+          </div>
+          
+          <div class="recommendations-container">
+            {% for recommendation in recommendations %}
+            <div class="recommendation">
+              <div class="recommendation-icon">
+                {% if "casquette" in recommendation %}
+                <i class="fas fa-hat-cowboy"></i>
+                {% elif "parapluie" in recommendation %}
+                <i class="fas fa-umbrella"></i>
+                {% elif "veste" in recommendation %}
+                <i class="fas fa-tshirt"></i>
+                {% elif "hydrat" in recommendation %}
+                <i class="fas fa-glass-water"></i>
+                {% else %}
+                <i class="fas fa-star"></i>
+                {% endif %}
+              </div>
+              <p>{{ recommendation }}</p>
+            </div>
+            {% endfor %}
+          </div>
+        </section>
+      </main>
+    </div>
+    
+    <!-- Bouton d'aide flottant -->
+    <button id="help-button" class="help-button">
+      <i class="fas fa-question"></i>
+    </button>
+    
+    <!-- Modal du chatbot -->
+    <div class="chatbot-modal" id="chatbot-modal">
+      <div class="chatbot-header">
+        <h3><i class="fas fa-robot"></i> Assistant Météo</h3>
+        <button id="clear-history" onclick="clearChatHistory()" title="Effacer l'historique"><i class="fas fa-trash-alt"></i></button>
+        <button id="close-chatbot"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="chatbot-messages" id="chatbot-messages"></div>
+      <div class="chatbot-input">
+        <input type="text" id="chatbot-query" placeholder="Posez une question sur la météo...">
+        <button id="send-message"><i class="fas fa-paper-plane"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script>
+    // Données pour différentes périodes
+    const periods = {
+      day: {
+        label: 'Aujourd\'hui',
+        categories: Array.from({length: 24}, (_, i) => `${i}:00`),
+        temperature: Array.from({length: 24}, () => Math.floor(Math.random() * 10) + 20),
+        humidity: Array.from({length: 24}, () => Math.floor(Math.random() * 30) + 50),
+        pressure: Array.from({length: 24}, () => Math.floor(Math.random() * 20) + 1000)
+      },
+      week: {
+        label: 'Cette semaine',
+        categories: ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'],
+        temperature: Array.from({length: 7}, () => Math.floor(Math.random() * 12) + 18),
+        humidity: Array.from({length: 7}, () => Math.floor(Math.random() * 40) + 40),
+        pressure: Array.from({length: 7}, () => Math.floor(Math.random() * 30) + 995)
+      },
+      month: {
+        label: 'Ce mois',
+        categories: Array.from({length: 30}, (_, i) => `${i+1}`),
+        temperature: Array.from({length: 30}, () => Math.floor(Math.random() * 15) + 15),
+        humidity: Array.from({length: 30}, () => Math.floor(Math.random() * 50) + 30),
+        pressure: Array.from({length: 30}, () => Math.floor(Math.random() * 40) + 990)
+      }
+    };
+
+    document.addEventListener('DOMContentLoaded', function() {
+      let currentPeriod = 'day';
+      let combinedChart;
+      
+      // Fonction pour mettre à jour le graphique
+      function updateChart(period) {
+        const data = periods[period];
+        
+        const options = {
+          series: [{
+            name: 'Température (°C)',
+            type: 'line',
+            data: data.temperature
+          }, {
+            name: 'Humidité (%)',
+            type: 'area',
+            data: data.humidity
+          }, {
+            name: 'Pression (hPa)',
+            type: 'line',
+            data: data.pressure
+          }],
+          chart: {
+            height: 350,
+            type: 'line',
+            stacked: false,
+            toolbar: {
+              show: false
+            },
+            fontFamily: 'Nunito, sans-serif',
+            background: 'transparent'
+          },
+          stroke: {
+            width: [3, 2, 2],
+            curve: 'smooth'
+          },
+          colors: ['#FF6B6B', '#4ECDC4', '#45B7D1'],
+          fill: {
+            type: ['solid', 'gradient', 'solid'],
+            gradient: {
+              opacityFrom: 0.4,
+              opacityTo: 0.1,
+            }
+          },
+          markers: {
+            size: [4, 4, 4],
+            strokeWidth: 0
+          },
+          xaxis: {
+            categories: data.categories,
+            labels: {
+              style: {
+                colors: 'var(--text-secondary)'
+              }
+            }
+          },
+          yaxis: [
+            {
+              seriesName: 'Température',
+              min: Math.min(...data.temperature) - 5,
+              max: Math.max(...data.temperature) + 5,
+              title: {
+                text: 'Température (°C)',
+                style: {
+                  color: 'var(--text-secondary)'
+                }
+              },
+              labels: {
+                style: {
+                  colors: 'var(--text-secondary)'
+                }
+              }
+            },
+            {
+              seriesName: 'Humidité',
+              min: 0,
+              max: 100,
+              opposite: true,
+              title: {
+                text: 'Humidité (%)',
+                style: {
+                  color: 'var(--text-secondary)'
+                }
+              },
+              labels: {
+                style: {
+                  colors: 'var(--text-secondary)'
+                }
+              }
+            },
+            {
+              seriesName: 'Pression',
+              min: 990,
+              max: 1030,
+              opposite: true,
+              show: false
+            }
+          ],
+          tooltip: {
+            shared: true,
+            intersect: false,
+            theme: 'dark'
+          },
+          legend: {
+            position: 'top',
+            horizontalAlign: 'center',
+            labels: {
+              colors: 'var(--text-primary)'
+            }
+          },
+          grid: {
+            borderColor: 'var(--border-color)',
+            strokeDashArray: 4,
+            xaxis: {
+              lines: {
+                show: true
+              }
+            }
+          }
+        };
+
+        // Initialiser ou mettre à jour le graphique
+        if (!combinedChart) {
+          combinedChart = new ApexCharts(document.querySelector("#combinedChart"), options);
+          combinedChart.render();
+        } else {
+          combinedChart.updateOptions(options);
+        }
+      }
+      
+      // Initialiser le graphique
+      updateChart(currentPeriod);
+      
+      // Gestionnaire pour les boutons de période
+      document.querySelectorAll('.time-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+          const period = this.getAttribute('data-period');
+          
+          // Mettre à jour la classe active
+          document.querySelectorAll('.time-btn').forEach(b => b.classList.remove('active'));
+          this.classList.add('active');
+          
+          currentPeriod = period;
+          updateChart(period);
+        });
+      });
+      
+      // Gestionnaire pour le bouton du menu
+      document.getElementById('toggle-menu').addEventListener('click', function() {
+        document.querySelector('.app-container').classList.toggle('sidebar-collapsed');
+      });
+      
+      // Gestionnaire pour le thème
+      document.getElementById('toggle-theme').addEventListener('click', function() {
+        document.body.classList.toggle('dark-theme');
+        const themeIcon = this.querySelector('i');
+        
+        if (document.body.classList.contains('dark-theme')) {
+          themeIcon.classList.remove('fa-moon');
+          themeIcon.classList.add('fa-sun');
+        } else {
+          themeIcon.classList.remove('fa-sun');
+          themeIcon.classList.add('fa-moon');
+        }
+        
+        // Mettre à jour le graphique pour le thème actuel
+        updateChart(currentPeriod);
+      });
+      
+      // Gestionnaire pour le bouton d'aide et le chatbot
+      const helpButton = document.getElementById('help-button');
+      const chatbotModal = document.getElementById('chatbot-modal');
+      const closeButton = document.getElementById('close-chatbot');
+      
+      helpButton.addEventListener('click', function() {
+        chatbotModal.classList.add('active');
+      });
+      
+      closeButton.addEventListener('click', function() {
+        chatbotModal.classList.remove('active');
+      });
+      
+      // Fonctions pour le chatbot
+      const chatMessages = document.getElementById('chatbot-messages');
+      const chatInput = document.getElementById('chatbot-query');
+      const sendButton = document.getElementById('send-message');
+      
+      // Chargement des messages sauvegardés du localStorage
+      const savedMessages = loadMessages();
+      if (savedMessages && savedMessages.length > 0) {
+        savedMessages.forEach(msg => {
+          if (msg.sender === 'bot') {
+            addBotMessage(msg.text, false);
+          } else {
+            addUserMessage(msg.text, false);
+          }
+        });
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      } else {
+        // Message de bienvenue si pas d'historique
+        setTimeout(() => {
+          addBotMessage("Bonjour ! Je suis votre assistant météo. Comment puis-je vous aider aujourd'hui ?", true);
+        }, 1000);
+      }
+      
+      function addBotMessage(message, save = true) {
+        const msgEl = document.createElement('div');
+        msgEl.className = 'message bot';
+        
+        // Formatage du texte avec HTML si nécessaire
+        let messageText = message;
+        if (!message.includes("<") || !message.includes(">")) {
+          // Détection automatique des URLs
+          messageText = message.replace(
+            /(https?:\/\/[^\s]+)/g, 
+            '<a href="$1" target="_blank">$1</a>'
+          );
+        }
+        
+        msgEl.innerHTML = `
+          <div class="message-avatar">
+            <i class="fas fa-robot"></i>
+          </div>
+          <div class="message-bubble">
+            <p>${messageText}</p>
+            <span class="message-time">${getCurrentTime()}</span>
+          </div>
+        `;
+        chatMessages.appendChild(msgEl);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+        
+        // Sauvegarder dans localStorage
+        if (save) {
+          saveMessage(message, 'bot');
+        }
+      }
+      
+      function addUserMessage(message, save = true) {
+        const msgEl = document.createElement('div');
+        msgEl.className = 'message user';
+        msgEl.innerHTML = `
+          <div class="message-bubble">
+            <p>${message}</p>
+            <span class="message-time">${getCurrentTime()}</span>
+          </div>
+          <div class="message-avatar user-avatar">
+            <i class="fas fa-user"></i>
+          </div>
+        `;
+        chatMessages.appendChild(msgEl);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+        
+        // Sauvegarder dans localStorage
+        if (save) {
+          saveMessage(message, 'user');
+        }
+      }
+      
+      // Ajouter un indicateur "en train d'écrire"
+      function addTypingIndicator() {
+        const msgEl = document.createElement('div');
+        msgEl.className = 'message bot typing-indicator';
+        msgEl.innerHTML = `
+          <div class="message-avatar">
+            <i class="fas fa-robot"></i>
+          </div>
+          <div class="typing-animation">
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+        `;
+        chatMessages.appendChild(msgEl);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+        return msgEl;
+      }
+      
+      // Supprimer l'indicateur de frappe
+      function removeTypingIndicator() {
+        const indicators = document.querySelectorAll('.typing-indicator');
+        indicators.forEach(el => el.remove());
+      }
+      
+      // Obtenir l'heure actuelle formatée
+      function getCurrentTime() {
+        const now = new Date();
+        return now.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+      }
+      
+      // Fonctions pour gérer le localStorage
+      function saveMessage(text, sender) {
+        let messages = loadMessages() || [];
+        messages.push({ text, sender, timestamp: new Date().getTime() });
+        
+        // Limiter à 50 messages maximum
+        if (messages.length > 50) {
+          messages = messages.slice(messages.length - 50);
+        }
+        
+        localStorage.setItem('chatHistory', JSON.stringify(messages));
+      }
+      
+      function loadMessages() {
+        const savedMessages = localStorage.getItem('chatHistory');
+        return savedMessages ? JSON.parse(savedMessages) : null;
+      }
+      
+      // Fonction pour effacer l'historique
+      function clearChatHistory() {
+        localStorage.removeItem('chatHistory');
+        chatMessages.innerHTML = '';
+        addBotMessage("Historique effacé. Comment puis-je vous aider ?");
+      }
+      
+      // Envoyer un message
+      function sendMessage() {
+        const message = chatInput.value.trim();
+        if (message) {
+          addUserMessage(message);
+          chatInput.value = '';
+          
+          // Ajouter indicateur de frappe
+          const typingIndicator = addTypingIndicator();
+          
+          // Appel API chatbot
+          fetch(`/chatbot?query=${encodeURIComponent(message)}`)
+            .then(response => response.text())
+            .then(data => {
+              // Supprimer l'indicateur
+              removeTypingIndicator();
+              // Ajouter la réponse
+              addBotMessage(data);
+            })
+            .catch(error => {
+              // Supprimer l'indicateur
+              removeTypingIndicator();
+              // Message d'erreur
+              addBotMessage("Désolé, je n'ai pas pu traiter votre demande.");
+              console.error('Erreur:', error);
+            });
+        }
+      }
+      
+      // Envoyer en cliquant sur le bouton
+      sendButton.addEventListener('click', sendMessage);
+      
+      // Envoyer avec la touche Entrée
+      chatInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+          sendMessage();
+        }
+      });
+      
+      // Donner le focus à l'input quand on ouvre le chatbot
+      helpButton.addEventListener('click', function() {
+        setTimeout(() => chatInput.focus(), 300);
+      });
+      
+      sendButton.addEventListener('click', sendMessage);
+      chatInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+          sendMessage();
+        }
+      });
+    });
+  </script>
+</body>
+</html>
