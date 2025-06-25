@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <title>Connexion</title>
+    <style>
+        body {
+            background: linear-gradient(45deg, #000, #222);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            animation: fadeIn 0.8s ease-out;
+        }
+        @keyframes fadeIn {
+            from {opacity: 0; transform: translateY(-20px);}
+            to {opacity: 1; transform: translateY(0);}
+        }
+        .login-container {
+            background-color: #111;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 0 35px rgba(255,107,107,0.5);
+            width: 400px;
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+        .login-container:hover {
+            transform: scale(1.02);
+        }
+        h2 {
+            margin-bottom: 20px;
+            color: #FF6B6B;
+        }
+        input[type="text"],
+        input[type="password"] {
+            width: 100%;
+            padding: 14px;
+            margin: 12px 0;
+            border: none;
+            border-radius: 6px;
+            background-color: #1a1a1a;
+            color: #eee;
+            font-size: 1rem;
+            transition: border 0.3s ease, box-shadow 0.3s ease;
+        }
+        input:focus {
+            outline: none;
+            border: 2px solid #FF6B6B;
+            box-shadow: 0 0 10px #FF6B6B;
+        }
+        button {
+            background: linear-gradient(45deg, #FF6B6B, #cc5656);
+            color: #111;
+            padding: 14px;
+            width: 100%;
+            font-weight: 700;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: transform 0.3s ease, background 0.3s ease;
+        }
+        button:hover {
+            transform: scale(1.05);
+            background: linear-gradient(45deg, #cc5656, #FF6B6B);
+        }
+        .link {
+            margin-top: 15px;
+            color: #bbb;
+        }
+        .link a {
+            color: #FF6B6B;
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .flash {
+            margin-bottom: 10px;
+            background-color: #ff5050;
+            color: #fff;
+            padding: 10px;
+            border-radius: 6px;
+            animation: fadeIn 0.4s ease;
+        }
+    </style>
+    <!-- Include Darkmode.js library -->
+    <script src="https://cdn.jsdelivr.net/npm/darkmode-js@1.5.7/lib/darkmode-js.min.js"></script>
+</head>
+<body>
+    <div class="login-container">
+        <h2>Connexion</h2>
+
+        {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            <div class="flash">{{ messages[0] }}</div>
+        {% endif %}
+        {% endwith %}
+
+        <form method="POST" autocomplete="off">
+            <input type="text" name="username" placeholder="Nom d'utilisateur" required />
+            <input type="password" name="password" placeholder="Mot de passe" required />
+            <button type="submit">Se connecter</button>
+        </form>
+
+        <div class="link">
+            Pas encore inscrit ? <a href="{{ url_for('register') }}">Créer un compte</a>
+        </div>
+    </div>
+
+    <!-- Dark mode toggle container -->
+    <div id="darkmode-toggle" style="position: fixed; bottom: 20px; right: 20px; z-index: 1000;"></div>
+    <script src="{{ url_for('static', filename='js/darkmodeInit.js') }}"></script>
+</body>
+</html>

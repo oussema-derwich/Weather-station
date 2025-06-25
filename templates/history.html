@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Historique Météo</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    /* === CSS harmonisé avec le dashboard === */
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(45deg, #121212, #000);
+      color: #eee;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      animation: fadeIn 0.8s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from {opacity: 0; transform: translateY(-20px);}
+      to {opacity: 1; transform: translateY(0);}
+    }
+
+    header {
+      background-color: #1e1e1e;
+      padding: 15px 30px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      border-bottom: 2px solid #ff6b6b;
+      box-shadow: 0 0 15px rgba(255, 107, 107, 0.3);
+    }
+
+    .header-container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+    }
+
+    .logo {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      color: #ff6b6b;
+      text-align: center;
+    }
+
+    .logo h1 {
+      margin: 0;
+      font-weight: 700;
+      font-size: 1.8rem;
+    }
+
+    .logo span {
+      font-size: 1rem;
+      font-weight: 400;
+      color: #ddd;
+    }
+
+    nav {
+      margin-left: auto;
+    }
+
+    nav ul {
+      list-style: none;
+      padding: 0;
+      display: flex;
+      gap: 15px;
+    }
+
+    nav a {
+      color: #ff6b6b;
+      text-decoration: none;
+      font-weight: 600;
+      padding: 10px 15px;
+      border-radius: 8px;
+      transition: background 0.3s ease;
+    }
+
+    nav a:hover, .logout-btn:hover {
+      background: #ff6b6b;
+      color: #1e1e1e;
+    }
+
+    .active {
+      background: #ff6b6b;
+      color: #1e1e1e;
+    }
+
+    main {
+      padding: 30px;
+      margin: 20px auto;
+      max-width: 1100px;
+      flex: 1;
+    }
+
+    .card {
+      background: #1e1e1e;
+      border-radius: 12px;
+      padding: 25px 30px;
+      box-shadow: 0 0 15px rgba(255, 107, 107, 0.2);
+      transition: transform 0.3s ease;
+    }
+
+    .card:hover {
+      transform: scale(1.02);
+    }
+
+    .card h2 {
+      margin-bottom: 20px;
+      border-bottom: 2px solid #ff6b6b;
+      padding-bottom: 8px;
+      color: #ff6b6b;
+      font-size: 1.5rem;
+      font-weight: 700;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 1rem;
+    }
+
+    th, td {
+      padding: 12px 15px;
+      text-align: center;
+      border-bottom: 1px solid #444;
+    }
+
+    th {
+      background: #2a2a2a;
+      color: #ff6b6b;
+      font-weight: 700;
+    }
+
+    tr:hover {
+      background: rgba(255, 107, 107, 0.1);
+    }
+
+    footer {
+      text-align: center;
+      background: #121212;
+      padding: 15px;
+      border-top: 1px solid #222;
+      margin-top: 40px;
+      color: #999;
+    }
+
+    /* Responsive */
+    @media (max-width: 600px) {
+      table, thead, tbody, th, td, tr {
+        display: block;
+      }
+      th, td {
+        text-align: left;
+      }
+      th {
+        background: #2a2a2a;
+      }
+      td {
+        border: none;
+        position: relative;
+        padding-left: 50%;
+        margin-bottom: 15px;
+      }
+      td::before {
+        content: attr(data-label);
+        position: absolute;
+        left: 15px;
+        top: 12px;
+        font-weight: 700;
+        color: #ff6b6b;
+      }
+    }
+  </style>
+  <!-- Include Darkmode.js library -->
+  <script src="https://cdn.jsdelivr.net/npm/darkmode-js@1.5.7/lib/darkmode-js.min.js"></script>
+</head>
+<body>
+  <!-- Dark mode toggle container -->
+  <div id="darkmode-toggle" style="position: fixed; bottom: 20px; right: 20px; z-index: 1000;"></div>
+
+  <header>
+    <div class="header-container">
+      <div class="logo">
+        <h1>Station Météo</h1>
+        <span>Historique</span>
+      </div>
+      <nav>
+        <ul>
+          <li><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+          <li><a href="{{ url_for('history') }}" class="active">Historique</a></li>
+          <li><a href="{{ url_for('profile') }}">Profil</a></li>
+          <li><a href="{{ url_for('login') }}">Déconnexion</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="card" tabindex="0" aria-labelledby="history-title">
+      <h2 id="history-title">Historique des mesures météo</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Température (°C)</th>
+            <th>Humidité (%)</th>
+            <th>Pression (hPa)</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for data in history %}
+          <tr>
+            <td data-label="Température">{{ data.temperature }}</td>
+            <td data-label="Humidité">{{ data.humidity }}</td>
+            <td data-label="Pression">{{ data.pressure }}</td>
+            <td data-label="Date">{{ data.date.strftime('%d/%m/%Y %H:%M') }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <footer>
+    &copy; 2025 - Station météo intelligente - Projet étudiant
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/darkmodeInit.js') }}"></script>
+</body>
+</html>

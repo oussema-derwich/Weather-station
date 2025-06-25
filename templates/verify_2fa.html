@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <title>Vérification 2FA</title>
+    <style>
+      body {
+        background: linear-gradient(135deg, #0b0b0b, #121212);
+        color: #fff;
+        font-family: Arial, sans-serif;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        animation: fadeIn 0.8s ease-out;
+      }
+      @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(-20px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .container {
+        background-color: #111;
+        padding: 30px;
+        border-radius: 10px;
+        text-align: center;
+        box-shadow: 0 4px 15px rgba(255,107,107,0.4);
+      }
+      form input[type="text"] {
+        padding: 12px;
+        font-size: 18px;
+        width: 220px;
+        border-radius: 6px;
+        border: none;
+      }
+      form input[type="submit"] {
+        margin-top: 20px;
+        padding: 12px 25px;
+        font-size: 18px;
+        background: linear-gradient(45deg, #FF6B6B, #cc5656);
+        border: none;
+        color: #fff;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: transform 0.3s ease;
+      }
+      form input[type="submit"]:hover {
+        transform: scale(1.05);
+      }
+      img {
+        margin-top: 20px;
+        border: 2px solid #fff;
+        border-radius: 8px;
+        max-width: 200px;
+      }
+      .alert {
+        margin-top: 20px;
+        color: #ff5050;
+      }
+    </style>
+</head>
+<body>
+    <div class="container">
+      <h1>Double Authentification</h1>
+      <p>Scannez ce QR code avec votre application d'authentification (Google Authenticator, etc.).</p>
+      <img src="data:image/png;base64,{{ qr_code_data }}" alt="QR Code" />
+      <p>Entrez le code généré :</p>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="alert">{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+      <form method="POST">
+          <input type="text" name="code" placeholder="Entrez le code" required />
+          <br />
+          <input type="submit" value="Vérifier" />
+      </form>
+    </div>
+</body>
+</html>

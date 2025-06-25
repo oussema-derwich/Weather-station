@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard Météo</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Include Darkmode.js library -->
+  <script src="https://cdn.jsdelivr.net/npm/darkmode-js@1.5.7/lib/darkmode-js.min.js"></script>
+</head>
+<body>
+  <!-- Dark mode toggle container -->
+  <div id="darkmode-toggle" style="position: fixed; bottom: 20px; right: 20px; z-index: 1000;"></div>
+
+  <!-- Chatbot Toggle Button -->
+  <button id="chatbot-toggle-btn" style="position: fixed; bottom: 80px; right: 20px; z-index: 1000; background: var(--primary-color); color: #fff; border: none; border-radius: 50%; width: 50px; height: 50px; cursor: pointer;">
+    <i class="fas fa-comments"></i>
+  </button>
+
+  <!-- Chatbot Interface (initially hidden) -->
+  <div id="chatbot" style="display: none; position: fixed; bottom: 140px; right: 20px; width: 300px; height: 400px; background: #fff; border: 1px solid #ccc; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); z-index: 1100; flex-direction: column;">
+    <div id="chatbot-header" style="background: var(--primary-color); color: #fff; padding: 10px; border-top-left-radius: 8px; border-top-right-radius: 8px; display: flex; justify-content: space-between; align-items: center;">
+      <h3 style="margin: 0; font-size: 1rem;">Chatbot Météo</h3>
+      <button id="chat-clear-btn" style="background: transparent; border: none; color: #fff; font-size: 1rem; cursor: pointer;">X</button>
+    </div>
+    <div id="chatbot-messages" style="flex: 1; padding: 10px; overflow-y: auto;">
+      <!-- messages will be appended here -->
+    </div>
+    <div id="chatbot-input" style="display: flex;">
+      <input type="text" id="chatbot-query" placeholder="Demandez la météo..." style="flex: 1; padding: 8px; border: none; border-top: 1px solid #ccc; outline: none;" />
+      <button id="chatbot-send" style="padding: 8px; border: none; background: var(--primary-color); color: #fff; cursor: pointer;">Envoyer</button>
+    </div>
+  </div>
+
+  <header>
+    <div class="header-container">
+      <div class="logo">
+        <h1>Station Météo</h1>
+        <span>Dashboard</span>
+      </div>
+      <nav style="margin-left: auto;"> <!-- Align navbar to the right -->
+        <ul>
+          <li><a href="{{ url_for('dashboard') }}" class="active">Dashboard</a></li>
+          <li><a href="{{ url_for('history') }}">Historique</a></li>
+          <li><a href="{{ url_for('profile') }}">Profil</a></li>
+          <li><a href="{{ url_for('login') }}">Déconnexion</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+  
+  <!-- Modern Centered Animated Welcome Popup with Blurred Background -->
+  <style>
+    /* Overlay for blurred background */
+    #popup-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      backdrop-filter: blur(8px);
+      background: rgba(0, 0, 0, 0.3);
+      z-index: 1900;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      animation: fadeInOverlay 0.5s ease-out;
+    }
+    @keyframes fadeInOverlay {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    /* Popup styling */
+    #welcome-popup {
+      background: #fff;
+      border-left: 5px solid var(--primary-color);
+      border-radius: 8px;
+      padding: 30px 40px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      color: #333;
+      font-size: 1.1rem;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+      animation: slideInDown 0.8s ease-out;
+      z-index: 2000;
+    }
+    @keyframes slideInDown {
+      from { opacity: 0; transform: translateY(-100%); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Icon styling */
+    #welcome-popup .icon {
+      font-size: 2rem;
+      color: var(--primary-color);
+      animation: pulse 1s infinite;
+    }
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+  </style>
+  <div id="popup-overlay">
+    <div id="welcome-popup">
+      <div class="icon"><i class="fas fa-rocket"></i></div>
+      <div class="message">
+        <p>Bonjour <strong>{{ username }}</strong>,</p>
+        <p>Bienvenue sur votre Dashboard. Restez à jour avec les dernières infos météo.</p>
+      </div>
+    </div>
+  </div>
+  <script>
+    setTimeout(() => {
+      const overlay = document.getElementById('popup-overlay');
+      if (overlay) {
+        overlay.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+        overlay.style.opacity = 0;
+        setTimeout(() => { overlay.remove(); }, 500);
+      }
+    }, 5000);
+  </script>
+
+  <!-- Upgrade Météo actuelle section -->
+  <div class="panel current-weather">
+    <h2>Météo actuelle</h2>
+    <div class="current-card">
+      <div class="weather-icon">
+        <i class="fas fa-sun"></i>
+      </div>
+      <div class="weather-info">
+        <p><span class="label">Température :</span> <strong>{{ latest.temperature }} °C</strong></p>
+        <p><span class="label">Humidité :</span> <strong>{{ latest.humidity }} %</strong></p>
+        <p><span class="label">Pression :</span> <strong>{{ latest.pressure }} hPa</strong></p>
+        <p><span class="label">Horodatage :</span> <strong>{{ latest.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</strong></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upgrade Recommandations section -->
+  <div class="panel recommendations">
+    <h2>📈 Recommandations</h2>
+    <ul>
+      {% for recommendation in recommendations %}
+        <li><i class="fas fa-check-circle"></i> {{ recommendation }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <div class="panel">
+    <h2>Prévisions météo sur les 6 prochains jours</h2>
+    <div class="weather-forecast-cards">
+      {% if six_day_weather %}
+        {% for day in six_day_weather %}
+          <div class="forecast-card">
+            <h3>{{ day.date }}</h3>
+            <div class="forecast-details">
+              <div class="forecast-item">
+                <i class="fas fa-temperature-high"></i>
+                <p><strong>{{ day.temp_max }} °C</strong></p>
+              </div>
+              <div class="forecast-item">
+                <i class="fas fa-tint"></i>
+                <p><strong>{{ day.humidity | default('N/A') }} %</strong></p>
+              </div>
+              <div class="forecast-item">
+                <i class="fas fa-tachometer-alt"></i>
+                <p><strong>{{ day.pressure | default('N/A') }} hPa</strong></p>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <p>Aucune donnée disponible pour les 6 prochains jours.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Évolution météo sur la journée</h2>
+    <canvas id="weatherChart"></canvas>
+  </div>
+
+  <!-- Corrected JavaScript Block -->
+  <script>
+    (function(){
+      // Safely convert Jinja variable to JSON
+      const todayChartData = {{ today_chart_data | tojson | safe }};
+      const labels = todayChartData.map(item => item.time);
+      const temps = todayChartData.map(item => item.temp);
+      const humidities = todayChartData.map(item => item.humidity);
+      
+      const ctx = document.getElementById('weatherChart').getContext('2d');
+      const chartData = {
+        labels: labels,
+        datasets: [
+          {
+            label: 'Température (°C)',
+            data: temps,
+            borderColor: '#FF6B6B',
+            backgroundColor: 'rgba(255, 107, 107, 0.3)',
+            fill: true,
+            tension: 0.4
+          },
+          {
+            label: 'Humidité (%)',
+            data: humidities,
+            borderColor: '#90caf9',
+            backgroundColor: 'rgba(144, 202, 249, 0.3)',
+            fill: true,
+            tension: 0.4
+          }
+        ]
+      };
+
+      const chartOptions = {
+        responsive: true,
+        interaction: { mode: 'index', intersect: false },
+        scales: { y: { beginAtZero: true } }
+      };
+
+      new Chart(ctx, { type: 'line', data: chartData, options: chartOptions });
+    })();
+  </script>
+
+  <style>
+    /* Update body style to center entire page content */
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;      /* center horizontally */
+      justify-content: center;  /* center vertically */
+      min-height: 100vh;
+      padding: 20px; /* Optional: add extra padding for a more spaced, professional look */
+    }
+
+    /* Météo actuelle upgrade */
+    .current-weather .current-card {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 20px;
+      background: linear-gradient(135deg, rgba(255,107,107,0.2), rgba(144,202,249,0.2));
+      border-radius: var(--radius);
+      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+      transition: transform 0.3s ease;
+    }
+    .current-weather .current-card:hover {
+      transform: scale(1.02);
+    }
+    .current-weather .weather-icon {
+      font-size: 4rem;
+      color: var(--primary-color);
+    }
+    .current-weather .weather-info p {
+      margin: 5px 0;
+      font-size: 1.1rem;
+    }
+    .current-weather .weather-info .label {
+      font-weight: 600;
+      color: var(--accent-color);
+      margin-right: 5px;
+    }
+
+    /* Recommandations upgrade */
+    .recommendations ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-left: 0;
+    }
+    .recommendations li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      background: rgba(255, 107, 107, 0.1);
+      border-left: 4px solid var(--primary-color);
+      border-radius: var(--radius);
+      font-size: 1.1rem;
+      transition: background 0.3s ease;
+    }
+    .recommendations li:hover {
+      background: rgba(255, 107, 107, 0.2);
+    }
+    .recommendations li i {
+      font-size: 1.3rem;
+      color: var(--primary-color);
+    }
+
+    .weather-forecast-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 20px;
+      margin-top: 20px;
+    }
+    
+    .forecast-card {
+      background: var(--background-panel);
+      border-radius: var(--radius);
+      padding: 25px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+      text-align: center;
+      transition: transform 0.4s ease, box-shadow 0.4s ease;
+      animation: popIn 0.8s ease-out;  /* new animation applied */
+    }
+    
+    .forecast-card:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+    
+    .forecast-card h3 {
+      font-size: 1.5rem;
+      margin-bottom: 15px;
+      color: var(--primary-color);
+    }
+    
+    .forecast-details {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+    }
+    
+    .forecast-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+    
+    .forecast-item i {
+      font-size: 2rem;
+      color: var(--accent-color);
+      transition: color 0.3s ease;
+    }
+    
+    .forecast-item i:hover {
+      color: var(--primary-color);
+    }
+    
+    .forecast-item p {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: bold;
+      color: var(--text-light);
+    }
+    
+    /* New keyframe animation: popIn */
+    @keyframes popIn {
+      0% {
+        opacity: 0;
+        transform: scale(0.9) translateY(20px);
+      }
+      50% {
+        opacity: 0.5;
+        transform: scale(1.03) translateY(-10px);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    /* Professional Chatbot Styles */
+    #chatbot {
+      position: fixed;
+      bottom: 100px;
+      right: 20px;
+      width: 400px;
+      height: 500px;
+      background: #ffffff;
+      border: 1px solid #ddd;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+      display: none;
+      flex-direction: column;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      overflow: hidden;
+    }
+    #chatbot-header {
+      background: linear-gradient(135deg, #1a73e8, #4285f4);
+      color: #fff;
+      padding: 16px;
+      font-size: 18px;
+      font-weight: bold;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top-left-radius: 12px;
+      border-top-right-radius: 12px;
+    }
+    #chatbot-messages {
+      flex: 1;
+      padding: 16px;
+      background: #f9f9f9;
+      overflow-y: auto;
+      animation: fadeIn 0.3s ease-in-out;
+    }
+    .chat-message {
+      margin-bottom: 12px;
+      padding: 12px 16px;
+      border-radius: 8px;
+      max-width: 75%;
+      font-size: 15px;
+      line-height: 1.6;
+      display: flex;
+      align-items: center;
+    }
+    .chat-message.user {
+      background: #e3f2fd;
+      align-self: flex-end;
+      color: #0d47a1;
+    }
+    .chat-message.bot {
+      background: #ffffff;
+      border: 1px solid #ddd;
+      align-self: flex-start;
+      color: #333;
+    }
+    .chat-message img {
+      width: 24px;
+      height: 24px;
+      margin-right: 8px;
+    }
+    #chatbot-input {
+      display: flex;
+      padding: 16px;
+      background: #ffffff;
+      border-top: 1px solid #ddd;
+    }
+    #chatbot-input input {
+      flex: 1;
+      padding: 12px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 15px;
+      outline: none;
+    }
+    #chatbot-input button {
+      margin-left: 12px;
+      padding: 12px 20px;
+      background: #1a73e8;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      cursor: pointer;
+      transition: background 0.2s ease-out;
+    }
+    #chatbot-input button:hover {
+      background: #1669c1;
+    }
+    #chatbot-toggle-btn {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #1a73e8, #4285f4);
+      color: #fff;
+      border: none;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      font-size: 26px;
+    }
+    .spinner {
+      margin: 12px auto;
+      border: 4px solid #f3f3f3;
+      border-top: 4px solid #1a73e8;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+  </style>
+
+  <script src="{{ url_for('static', filename='js/darkmodeInit.js') }}"></script>
+
+  <script>
+    // Toggle chatbot visibility when clicking the toggle button
+    document.getElementById('chatbot-toggle-btn').addEventListener('click', function(){
+      const chatbot = document.getElementById('chatbot');
+      chatbot.style.display = (chatbot.style.display === 'none' || chatbot.style.display === '') ? 'flex' : 'none';
+    });
+
+    // Clear chat history when clicking "X"
+    document.getElementById('chat-clear-btn').addEventListener('click', function(){
+      document.getElementById('chatbot-messages').innerHTML = '';
+    });
+
+    // Send message on Enter key
+    document.getElementById('chatbot-query').addEventListener('keypress', function(e){
+      if(e.key === 'Enter'){
+        document.getElementById('chatbot-send').click();
+      }
+    });
+
+    // Upgraded chatbot send functionality with message bubbles, spinner, and timestamps
+    document.getElementById('chatbot-send').addEventListener('click', function(){
+      const input = document.getElementById('chatbot-query');
+      const message = input.value.trim();
+      if(!message) return;
+      const messagesEl = document.getElementById('chatbot-messages');
+      
+      // Append styled user message
+      const userMsg = document.createElement('div');
+      userMsg.classList.add('chat-message', 'user');
+      userMsg.textContent = "Vous : " + message;
+      messagesEl.appendChild(userMsg);
+      input.value = '';
+
+      // Append spinner while waiting for bot response
+      const spinner = document.createElement('div');
+      spinner.classList.add('spinner');
+      messagesEl.appendChild(spinner);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+
+      // Request chatbot backend
+      fetch(`/chatbot?query=${encodeURIComponent(message)}`)
+        .then(response => response.text())
+        .then(answer => {
+          spinner.remove();  // remove spinner
+
+          // Append styled bot message with timestamp
+          const botMsg = document.createElement('div');
+          botMsg.classList.add('chat-message', 'bot');
+          const timestamp = new Date().toLocaleTimeString();
+          botMsg.textContent = "Bot (" + timestamp + ") : " + answer;
+          messagesEl.appendChild(botMsg);
+          messagesEl.scrollTop = messagesEl.scrollHeight;
+        })
+        .catch(() => {
+          spinner.remove();
+          const errorMsg = document.createElement('div');
+          errorMsg.classList.add('chat-message', 'bot');
+          errorMsg.textContent = "Bot : Une erreur est survenue.";
+          messagesEl.appendChild(errorMsg);
+          messagesEl.scrollTop = messagesEl.scrollHeight;
+        });
+    });
+  </script>
+</body>
+</html>

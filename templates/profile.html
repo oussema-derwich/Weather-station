@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mon Profil - Station Météo</title>
+    <style>
+        :root {
+            --primary-color: #FF6B6B;
+            --primary-color-dark: #cc5656;
+            --background-dark: #000000;
+            --background-main: #111111;
+            --background-header-footer: #0d0d0d;
+            --text-light: #eee;
+            --text-muted: #bbb;
+            --border-color: #330000;
+            --input-bg: #1a1a1a;
+            --input-border: #440000;
+            --font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            --radius: 10px;
+            --transition-speed: 0.3s;
+        }
+
+        *, *::before, *::after {
+            margin: 0; padding: 0; box-sizing: border-box;
+            font-family: var(--font-family);
+            color: var(--text-light);
+            background: none;
+        }
+
+        body {
+            background: linear-gradient(45deg, #000, #333);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {opacity: 0; transform: translateY(-20px);}
+            to {opacity: 1; transform: translateY(0);}
+        }
+
+        header {
+            background-color: var(--background-header-footer);
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        header h1 {
+            font-weight: 700;
+            font-size: 1.8rem;
+            color: var(--primary-color);
+            user-select: none;
+        }
+
+        nav ul {
+            list-style: none;
+            display: flex;
+            gap: 30px;
+        }
+
+        nav ul li a {
+            text-decoration: none;
+            color: var(--text-muted);
+            font-weight: 600;
+            padding: 6px 10px;
+            border-radius: var(--radius);
+            transition: color var(--transition-speed), background-color var(--transition-speed);
+        }
+
+        nav ul li a:hover,
+        nav ul li a:focus-visible {
+            color: var(--primary-color);
+            background-color: rgba(255, 107, 107, 0.15);
+            box-shadow: 0 0 5px var(--primary-color);
+        }
+
+        main {
+            max-width: 600px;
+            margin: 50px auto 70px;
+            padding: 40px;
+            background-color: #111;
+            border-radius: var(--radius);
+            box-shadow: 0 0 25px rgba(255, 107, 107, 0.35);
+            transition: box-shadow 0.3s ease;
+        }
+
+        main:hover {
+            box-shadow: 0 0 30px rgba(255, 107, 107, 0.55);
+        }
+
+        main h2 {
+            margin-bottom: 30px;
+            color: var(--primary-color);
+            text-align: center;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+        }
+
+        .alert {
+            padding: 14px 20px;
+            margin-bottom: 25px;
+            border-radius: calc(var(--radius) / 1.5);
+            font-weight: 700;
+            text-align: center;
+            font-size: 1rem;
+            animation: fadeIn 0.5s ease forwards;
+        }
+
+        .alert.success {
+            background-color: #4caf50;
+            color: #fff;
+            box-shadow: 0 0 8px #4caf50;
+        }
+
+        .alert.error {
+            background-color: #f44336;
+            color: #fff;
+            box-shadow: 0 0 8px #f44336;
+        }
+
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        label {
+            font-weight: 700;
+            color: #ccc;
+            margin-bottom: 8px;
+        }
+
+        input[type="text"],
+        input[type="email"],
+        input[type="password"] {
+            padding: 14px;
+            border: 2px solid var(--input-border);
+            background: var(--input-bg);
+            color: var(--text-light);
+            font-size: 1.1rem;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 10px var(--primary-color);
+        }
+
+        input[type="submit"] {
+            padding: 16px 0;
+            background: linear-gradient(45deg, var(--primary-color) 0%, var(--primary-color-dark) 100%);
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: transform 0.2s ease, background 0.3s ease;
+        }
+
+        input[type="submit"]:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px var(--primary-color);
+        }
+
+        footer {
+            background-color: var(--background-header-footer);
+            padding: 15px 40px;
+            text-align: center;
+            color: #777;
+            font-size: 0.9rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        @media (max-width: 700px) {
+            main {
+                margin: 30px 20px 50px;
+                padding: 30px 25px;
+            }
+
+            header, footer {
+                padding: 15px 20px;
+            }
+
+            nav ul {
+                gap: 18px;
+            }
+
+            header h1 {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+    <!-- Include Darkmode.js library -->
+    <script src="https://cdn.jsdelivr.net/npm/darkmode-js@1.5.7/lib/darkmode-js.min.js"></script>
+</head>
+<body>
+    <header>
+        <h1>Station Météo - Mon Profil</h1>
+        <nav>
+            <ul>
+                <li><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+                <li><a href="{{ url_for('history') }}">Historique</a></li>
+                <li><a href="{{ url_for('login') }}">Déconnexion</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <h2>Modifier mon profil</h2>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <form action="{{ url_for('profile') }}" method="POST" autocomplete="off">
+            <label for="username">Nom d'utilisateur</label>
+            <input type="text" id="username" name="username" value="{{ user.username }}" required placeholder="Votre nom d'utilisateur" />
+
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" value="{{ user.email }}" required placeholder="votre.email@example.com" />
+
+            <label for="password">Mot de passe (laisser vide pour ne pas changer)</label>
+            <input type="password" id="password" name="password" placeholder="Nouveau mot de passe" />
+
+            <label>
+                <input type="checkbox" name="enable_2fa" {% if user.totp_secret %}checked{% endif %} />
+                Activer la double authentification (2FA)
+            </label>
+
+            {% if qr_code_data %}
+            <div style="margin-top: 20px; text-align: center;">
+                <p>Scannez ce QR code avec votre application d'authentification :</p>
+                <img src="data:image/png;base64,{{ qr_code_data }}" alt="QR Code" style="border: 2px solid #fff; border-radius: 8px;" />
+            </div>
+            {% endif %}
+
+            <input type="submit" value="Mettre à jour" />
+        </form>
+    </main>
+
+    <!-- Dark mode toggle container -->
+    <div id="darkmode-toggle" style="position: fixed; bottom: 20px; right: 20px; z-index: 1000;"></div>
+
+    <footer>
+        <p>&copy; 2025 Station Météo - Tous droits réservés.</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/darkmodeInit.js') }}"></script>
+</body>
+</html>
