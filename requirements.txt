@@ -1,0 +1,8 @@
+Flask
+flask-pymongo
+werkzeug
+requests
+pyotp
+qrcode
+Pillow
+python-dotenv

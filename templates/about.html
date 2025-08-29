@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>À propos - MétéoSense</title>
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Styles personnalisés -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/modern-theme.css') }}" />
+
+  <style>
+    body {
+      font-family: 'Montserrat', sans-serif;
+      background: #f5f6fa;
+      margin: 0;
+      padding: 0;
+    }
+
+    .main-content {
+      margin-left: 280px;
+      padding: 60px 30px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .title {
+      font-size: 3rem;
+      color: var(--primary-color, #0078d7);
+      font-weight: 700;
+      margin-bottom: 20px;
+      text-align: center;
+      animation: fadeInDown 1s ease;
+    }
+
+    .intro-text {
+      max-width: 800px;
+      font-size: 1.15rem;
+      margin-bottom: 60px;
+      color: var(--text-secondary, #555);
+      text-align: center;
+      line-height: 1.7;
+      animation: fadeInUp 1s ease;
+    }
+
+    @keyframes fadeInDown {
+      from { opacity: 0; transform: translateY(-30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .about-cards {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 40px;
+      max-width: 1200px;
+      width: 100%;
+    }
+
+    .card {
+      background: linear-gradient(145deg, #ffffff, #f0f0f5);
+      border-radius: 20px;
+      box-shadow: 0 12px 35px rgba(0,0,0,0.12);
+      padding: 35px 25px;
+      width: 320px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.5s ease, box-shadow 0.5s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-15px) scale(1.05);
+      box-shadow: 0 18px 50px rgba(0,0,0,0.18);
+    }
+
+    .card img, .card i {
+      width: 130px;
+      height: 130px;
+      object-fit: contain;
+      margin-bottom: 20px;
+    }
+
+    .card h3 {
+      color: var(--primary-color, #0078d7);
+      margin-bottom: 15px;
+      font-size: 1.5rem;
+      font-weight: 600;
+    }
+
+    .card p {
+      font-size: 1rem;
+      color: var(--text-secondary, #555);
+      line-height: 1.6;
+    }
+
+    .card p span {
+      display: block;
+      margin-top: 10px;
+      font-weight: 500;
+      color: #333;
+    }
+
+    /* Animation des cartes */
+    .card {
+      opacity: 0;
+      transform: translateY(30px);
+      animation: fadeInCard 0.8s forwards;
+    }
+
+    .card:nth-child(1) { animation-delay: 0.2s; }
+    .card:nth-child(2) { animation-delay: 0.4s; }
+    .card:nth-child(3) { animation-delay: 0.6s; }
+    .card:nth-child(4) { animation-delay: 0.8s; }
+
+    @keyframes fadeInCard {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 768px) {
+      .main-content {
+        margin-left: 0;
+        padding: 30px 20px;
+      }
+      .card {
+        width: 100%;
+        max-width: 340px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Barre de navigation latérale existante -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">
+        <i class="fas fa-cloud-sun-rain logo-icon"></i>
+        <h1>MétéoSense</h1>
+      </div>
+      <button id="sidebar-toggle" class="sidebar-toggle">
+        <i class="fas fa-bars"></i>
+      </button>
+    </div>
+    
+    <div class="sidebar-content">
+      <nav class="main-nav">
+        <ul>
+          <li class="nav-item">
+            <a href="{{ url_for('dashboard') }}">
+              <i class="fas fa-home"></i>
+              <span>Tableau de bord</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="{{ url_for('history') }}">
+              <i class="fas fa-chart-line"></i>
+              <span>Historique</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="{{ url_for('profile') }}">
+              <i class="fas fa-user"></i>
+              <span>Profil</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="{{ url_for('maps') }}">
+              <i class="fas fa-map-marker-alt"></i>
+              <span>Carte</span>
+            </a>
+          </li>
+          <li class="nav-item active">
+            <a href="{{ url_for('about') }}">
+              <i class="fas fa-info-circle"></i>
+              <span>À Propos</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+      
+      <div class="sidebar-footer">
+        <a href="{{ url_for('logout') }}" class="logout-btn">
+          <i class="fas fa-sign-out-alt"></i>
+          <span>Déconnexion</span>
+        </a>
+        <div class="theme-toggle">
+          <button id="dark-mode-toggle">
+            <i class="fas fa-moon"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Contenu principal -->
+  <main class="main-content">
+    <h1 class="title">À propos de MétéoSense</h1>
+    <p class="intro-text">
+      MétéoSense est une station météo intelligente qui combine matériel et logiciel de pointe. 
+      Elle utilise un Raspberry Pi et un capteur BME280 pour collecter des données fiables de température, 
+      d'humidité et de pression. L’interface web est développée avec <strong>Python Flask</strong> 
+      et toutes les données sont stockées dans <strong>MongoDB</strong> pour un suivi précis et sécurisé.
+    </p>
+
+    <div class="about-cards">
+      <div class="card">
+        <img src="static/icons/raspberry_pi.png" alt="Raspberry Pi">
+        <h3>Raspberry Pi</h3>
+        <p>
+          Le cœur du système qui collecte et traite toutes les données rapidement et efficacement.
+          <span>Fiable et programmable pour toutes vos automatisations.</span>
+        </p>
+      </div>
+
+      <div class="card">
+        <img src="static/icons/BME280.png" alt="Capteur BME280">
+        <h3>Capteur BME280</h3>
+        <p>
+          Mesure température, humidité et pression avec précision pour fournir des données fiables.
+          <span>Idéal pour un suivi météo professionnel.</span>
+        </p>
+      </div>
+
+      <div class="card">
+        <i class="fas fa-desktop fa-6x" style="color:#0078d7;margin-bottom:20px;"></i>
+        <h3>Application Web</h3>
+        <p>
+          Interface intuitive affichant les relevés météo en temps réel.
+          <span>Développée avec Flask, sécurisée et rapide.</span>
+          <span>Accédez à vos données depuis n'importe quel appareil.</span>
+        </p>
+      </div>
+
+      <div class="card">
+        <i class="fas fa-cloud-sun fa-6x" style="color:#0078d7;margin-bottom:20px;"></i>
+        <h3>Fonctionnalités avancées</h3>
+        <p>
+          Alertes automatiques, historique complet et interface responsive.
+          <span>Graphiques et visualisations intuitives.</span>
+          <span>Compatible tous navigateurs et appareils mobiles.</span>
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      document.getElementById('sidebar-toggle').addEventListener('click', function() {
+        document.body.classList.toggle('sidebar-collapsed');
+      });
+
+      document.getElementById('dark-mode-toggle').addEventListener('click', function() {
+        document.body.classList.toggle('dark-mode');
+        const icon = this.querySelector('i');
+        icon.classList.toggle('fa-moon');
+        icon.classList.toggle('fa-sun');
+      });
+    });
+  </script>
+</body>
+</html>

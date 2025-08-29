@@ -1,0 +1,1209 @@
+```html
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MétéoSense | Votre Station Météo Connectée</title>
+  
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  
+  <!-- Utilisation de Google Fonts pour Montserrat et Poppins -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap">
+  
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/modern-theme.css') }}" />
+  
+  <style>
+    /* Styles pour l'animation "en train d'écrire" */
+    .typing-animation {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 10px;
+      height: 20px;
+    }
+
+    .typing-animation span {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--primary-color);
+      opacity: 0.6;
+      animation: typingBounce 1.4s infinite ease-in-out;
+    }
+
+    .typing-animation span:nth-child(1) { animation-delay: 0s; }
+    .typing-animation span:nth-child(2) { animation-delay: 0.3s; }
+    .typing-animation span:nth-child(3) { animation-delay: 0.6s; }
+
+    @keyframes typingBounce {
+      0%, 100% { transform: translateY(0); opacity: 0.6; }
+      50% { transform: translateY(-10px); opacity: 1; }
+    }
+
+    /* Styles pour le chatbot */
+    .chatbot-container {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      width: 320px;
+      max-height: 450px;
+      background: #1e1e1e;
+      border-radius: 10px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+      color: white;
+      font-family: 'Poppins', sans-serif;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+      z-index: 2000;
+    }
+    .chatbot-container.collapsed {
+      transform: translateY(90%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .chatbot-header {
+      background: #3498db;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+    }
+    .chatbot-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+      background: #222;
+      overflow: hidden;
+    }
+    #chatbot-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding-right: 8px;
+      margin-bottom: 10px;
+    }
+    .chatbot-message {
+      margin-bottom: 12px;
+      max-width: 80%;
+      padding: 8px 12px;
+      border-radius: 16px;
+      line-height: 1.3;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+    }
+    .chatbot-message.user {
+      background: #2980b9;
+      align-self: flex-end;
+      border-bottom-right-radius: 4px;
+      margin-left: auto;
+    }
+    .chatbot-message.bot {
+      background: #34495e;
+      align-self: flex-start;
+      border-bottom-left-radius: 4px;
+    }
+    .message-avatar {
+      margin-right: 8px;
+    }
+    .message-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+    }
+    .message-bubble {
+      flex: 1;
+    }
+    .message-time {
+      font-size: 12px;
+      opacity: 0.7;
+      margin-top: 4px;
+      display: block;
+    }
+    .chatbot-input {
+      display: flex;
+      gap: 8px;
+    }
+    #chatbot-query {
+      flex: 1;
+      padding: 8px 12px;
+      border-radius: 20px;
+      border: none;
+      font-size: 14px;
+      outline: none;
+    }
+    #chatbot-send {
+      background: #3498db;
+      border: none;
+      padding: 0 16px;
+      border-radius: 20px;
+      color: white;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    #chatbot-send:hover {
+      background: #2980b9;
+    }
+    .chatbot-toggle {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      background: #3498db;
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 54px;
+      height: 54px;
+      cursor: pointer;
+      box-shadow: 0 10px 20px rgba(52, 152, 219, 0.5);
+      font-size: 22px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 2100;
+    }
+
+    /* Styles pour le pop-up de bienvenue */
+    #popup-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 3000;
+      opacity: 1;
+      transition: opacity 0.5s ease-in-out;
+    }
+    
+    #welcome-popup {
+      background: #2c2f33;
+      color: #fff;
+      padding: 40px;
+      border-radius: 12px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      text-align: center;
+      max-width: 500px;
+      width: 90%;
+      transform: scale(1);
+      transition: transform 0.5s ease-in-out;
+    }
+
+    #popup-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .welcome-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .welcome-icon {
+      font-size: 60px;
+      color: #3498db;
+    }
+
+    .welcome-title {
+      font-size: 28px;
+      font-weight: 700;
+      margin-bottom: 0;
+      font-family: 'Montserrat', sans-serif;
+    }
+
+    .welcome-message {
+      font-size: 16px;
+      opacity: 0.8;
+    }
+
+    .welcome-message p {
+      margin: 5px 0;
+    }
+
+    .welcome-btn {
+      background: #3498db;
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: background 0.3s ease;
+    }
+    
+    .welcome-btn:hover {
+      background: #2980b9;
+    }
+  </style>
+</head>
+
+<body>
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">
+        <i class="fas fa-cloud-sun-rain logo-icon"></i>
+        <h1>MétéoSense</h1>
+      </div>
+      <button id="sidebar-toggle" class="sidebar-toggle">
+        <i class="fas fa-bars"></i>
+      </button>
+    </div>
+    
+    <div class="sidebar-content">
+      <nav class="main-nav">
+        <ul>
+          <li class="nav-item active">
+            <a href="{{ url_for('dashboard') }}">
+              <i class="fas fa-home"></i>
+              <span>Tableau de bord</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="{{ url_for('history') }}">
+              <i class="fas fa-chart-line"></i>
+              <span>Historique</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="{{ url_for('profile') }}">
+              <i class="fas fa-user"></i>
+              <span>Profil</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="{{ url_for('maps') }}">
+              <i class="fas fa-map-marker-alt"></i>
+              <span>Carte</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="{{ url_for('about') }}">
+              <i class="fas fa-info-circle"></i>
+              <span>À Propos</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+      
+      <div class="weather-preview">
+        <div class="current-weather">
+          <div class="weather-icon">
+            <i class="fas fa-sun"></i>
+          </div>
+          <div class="weather-info">
+            <h3 id="sidebar-city">Tunisie</h3>
+            <span class="temp" id="sidebar-temp">{{ latest.temperature | default(18) }}°C</span>
+          </div>
+        </div>
+      </div>
+      
+      <div class="sidebar-footer">
+        <a href="{{ url_for('logout') }}" class="logout-btn">
+          <i class="fas fa-sign-out-alt"></i>
+          <span>Déconnexion</span>
+        </a>
+        <div class="theme-toggle">
+          <button id="dark-mode-toggle">
+            <i class="fas fa-moon"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main-content">
+    
+    <div id="popup-overlay">
+      <div id="welcome-popup">
+        <div class="welcome-content">
+          <i class="fas fa-cloud-sun welcome-icon"></i>
+          <h2 class="welcome-title">Bienvenue sur MétéoSense</h2>
+          <div class="welcome-message">
+            <p>Bonjour <strong>{{ username | default('Utilisateur') }}</strong>, nous sommes ravis de vous revoir.</p>
+            <p>Votre tableau de bord météo est prêt.</p>
+          </div>
+          <button id="close-popup" class="welcome-btn">Accéder au tableau de bord</button>
+        </div>
+      </div>
+    </div>
+    
+    <header class="content-header">
+      <div class="header-left">
+        <h2>Tableau de bord</h2>
+        <p class="date-time" id="current-date-time"></p>
+      </div>
+      <div class="header-right">
+        <div class="search-bar">
+          <input type="text" id="search-city" placeholder="Rechercher une ville...">
+          <button id="search-button"><i class="fas fa-search"></i></button>
+        </div>
+        <div class="user-info">
+          <span>{{ username | default('Utilisateur') }}</span>
+          <div class="user-avatar">
+            <img src="{{ url_for('static', filename='images/default-avatar.png') }}" alt="Avatar" id="user-avatar" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block';">
+            <i class="fas fa-user-circle" style="display: none;"></i>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <section class="weather-summary">
+      <div class="current-conditions">
+        <div class="condition-card primary">
+          <div class="card-content">
+            <div class="condition-icon">
+              <i class="fas fa-sun pulse" id="weather-icon"></i>
+            </div>
+            <div class="condition-details">
+              <h3 id="current-temp">{{ latest.temperature | default(18) }}°C</h3>
+              <p>Température actuelle</p>
+              <div class="trend">
+                <i class="fas fa-arrow-up"></i>
+                <span id="trend-info">+2°C depuis 1h</span>
+              </div>
+            </div>
+          </div>
+          <div class="condition-footer">
+            <span class="update-time" id="update-time">Dernière mise à jour : {{ latest.timestamp.strftime('%H:%M') if latest else '14:00' }}</span>
+          </div>
+        </div>
+        
+        <div class="extras-container">
+          <div class="condition-extras">
+            <div class="extra-item">
+              <i class="fas fa-tint"></i>
+              <span class="value" id="humidity-value">{{ latest.humidity | default(60) }}%</span>
+              <span class="label">Humidité</span>
+            </div>
+            <div class="extra-item">
+              <i class="fas fa-wind"></i>
+              <span class="value" id="wind-value">{{ latest.windSpeed | default(12) }} km/h</span>
+              <span class="label">Vent</span>
+            </div>
+            <div class="extra-item">
+              <i class="fas fa-compress-alt"></i>
+              <span class="value" id="pressure-value">{{ latest.pressure | default(1030) }} hPa</span>
+              <span class="label">Pression</span>
+            </div>
+            <div class="extra-item">
+              <i class="fas fa-sun"></i>
+              <span class="value" id="uv-value">UV {{ latest.uvIndex | default(5) }}</span>
+              <span class="label">Indice UV</span>
+            </div>
+          </div>
+          
+          {% if alert %}
+          <div class="alerts">
+            {% for alert_message in alert %}
+            <div class="alert-item">
+              <i class="fas fa-exclamation-triangle"></i>
+              <span>{{ alert_message }}</span>
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+
+    <section class="charts-section">
+      <div class="section-header">
+        <h3 id="chart-title">Tendances sur 24h</h3>
+        <div class="controls">
+          <button id="period-day" class="btn-secondary active" data-period="day">Aujourd'hui</button>
+          <button id="period-week" class="btn-secondary" data-period="week">Semaine</button>
+          <button id="period-month" class="btn-secondary" data-period="month">Mois</button>
+        </div>
+      </div>
+      
+      <div class="charts-container">
+        <div class="chart-card">
+          <div class="chart-header">
+            <h4><i class="fas fa-temperature-high"></i> Température</h4>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="dot primary"></span> Actuelle</span>
+              <span class="legend-item"><span class="dot secondary"></span> Ressentie</span>
+            </div>
+          </div>
+          <div class="chart-body">
+            <canvas id="temperatureChart"></canvas>
+          </div>
+        </div>
+        
+        <div class="chart-card">
+          <div class="chart-header">
+            <h4><i class="fas fa-tint"></i> Humidité & Pression</h4>
+            <div class="chart-legend">
+              <span class="legend-item"><span class="dot info"></span> Humidité</span>
+              <span class="legend-item"><span class="dot warning"></span> Pression</span>
+            </div>
+          </div>
+          <div class="chart-body">
+            <canvas id="humidityPressureChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="forecast-section">
+      <div class="section-header">
+        <h3>Prévisions à 7 jours</h3>
+        <button class="btn-primary">
+          <i class="fas fa-cloud-download-alt"></i>
+          <span>Actualiser</span>
+        </button>
+      </div>
+      
+      <div class="forecast-cards" id="forecast-container">
+        {% if six_day_weather %}
+          {% for day in six_day_weather %}
+          <div class="forecast-day">
+            <div class="day-header">
+              <h4>
+                {% if day.date %}
+                  {% set day_name = day.date.split()[0] %}
+                  {% if day_name == 'Monday' %}Lundi
+                  {% elif day_name == 'Tuesday' %}Mardi
+                  {% elif day_name == 'Wednesday' %}Mercredi
+                  {% elif day_name == 'Thursday' %}Jeudi
+                  {% elif day_name == 'Friday' %}Vendredi
+                  {% elif day_name == 'Saturday' %}Samedi
+                  {% elif day_name == 'Sunday' %}Dimanche
+                  {% else %}{{ day_name | default('Lundi') }}{% endif %}
+                {% else %}Lundi{% endif %}
+              </h4>
+              <p>
+                {% if day.date %}
+                  {{ day.date.split()[1] | default('18') }} 
+                  {% set month = day.date.split()[2] if day.date.split()|length > 2 else 'August' %}
+                  {% if month == 'January' %}janvier
+                  {% elif month == 'February' %}février
+                  {% elif month == 'March' %}mars
+                  {% elif month == 'April' %}avril
+                  {% elif month == 'May' %}mai
+                  {% elif month == 'June' %}juin
+                  {% elif month == 'July' %}juillet
+                  {% elif month == 'August' %}août
+                  {% elif month == 'September' %}septembre
+                  {% elif month == 'October' %}octobre
+                  {% elif month == 'November' %}novembre
+                  {% elif month == 'December' %}décembre
+                  {% else %}{{ month | default('août') }}{% endif %}
+                {% else %}18 août{% endif %}
+              </p>
+            </div>
+            <div class="day-icon">
+              {% if (day.precipitation | default(0)) > 1 %}
+              <i class="fas fa-cloud-rain"></i>
+              {% elif (day.temp_max | default(25)) > 25 %}
+              <i class="fas fa-sun"></i>
+              {% else %}
+              <i class="fas fa-cloud-sun"></i>
+              {% endif %}
+            </div>
+            <div class="day-temp">
+              <span class="max">{{ "%.1f"|format(day.temp_max | default(25)) }}°</span>
+              <span class="min">{{ "%.1f"|format(day.temp_min | default(15)) }}°</span>
+            </div>
+            <div class="day-details">
+              <div class="detail-item">
+                <i class="fas fa-tint"></i>
+                <span>{{ day.humidity | default(60) }}%</span>
+              </div>
+              <div class="detail-item">
+                <i class="fas fa-cloud-rain"></i>
+                <span>{{ day.precipitation | default(0) }} mm</span>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="forecast-day">
+            <div class="day-header">
+              <h4>Lundi</h4>
+              <p>18 août</p>
+            </div>
+            <div class="day-icon">
+              <i class="fas fa-cloud-sun"></i>
+            </div>
+            <div class="day-temp">
+              <span class="max">25.0°</span>
+              <span class="min">15.0°</span>
+            </div>
+            <div class="day-details">
+              <div class="detail-item">
+                <i class="fas fa-tint"></i>
+                <span>60%</span>
+              </div>
+              <div class="detail-item">
+                <i class="fas fa-cloud-rain"></i>
+                <span>0 mm</span>
+              </div>
+            </div>
+          </div>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="recommendations-section">
+      <div class="section-header">
+        <h3>Recommandations</h3>
+      </div>
+      
+      <div class="recommendations-container">
+        {% if recommendations %}
+          {% for recommendation in recommendations %}
+          <div class="recommendation-card">
+            <div class="recommendation-icon">
+              {% if "casquette" in recommendation|lower %}
+              <i class="fas fa-hat-cowboy"></i>
+              {% elif "parapluie" in recommendation|lower %}
+              <i class="fas fa-umbrella"></i>
+              {% elif "veste" in recommendation|lower %}
+              <i class="fas fa-tshirt"></i>
+              {% elif "hydrat" in recommendation|lower %}
+              <i class="fas fa-glass-water"></i>
+              {% else %}
+              <i class="fas fa-star"></i>
+              {% endif %}
+            </div>
+            <p>{{ recommendation | safe }}</p>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="recommendation-card">
+            <div class="recommendation-icon">
+              <i class="fas fa-star"></i>
+            </div>
+            <p>Portez des vêtements légers.</p>
+          </div>
+          <div class="recommendation-card">
+            <div class="recommendation-icon">
+              <i class="fas fa-glass-water"></i>
+            </div>
+            <p>Restez hydraté.</p>
+          </div>
+        {% endif %}
+      </div>
+    </section>
+
+  </main>
+
+  <div class="chatbot-container collapsed" aria-live="polite" aria-label="Chatbot météo">
+    <div class="chatbot-header">
+      <h3><i class="fas fa-robot"></i> Assistant Météo</h3>
+      <div class="chatbot-controls">
+        <button id="chatbot-minimize" aria-label="Minimiser chatbot"><i class="fas fa-minus"></i></button>
+        <button id="chatbot-close" aria-label="Fermer chatbot"><i class="fas fa-times"></i></button>
+      </div>
+    </div>
+    <div class="chatbot-body">
+      <div id="chatbot-messages" role="log" aria-live="polite" aria-relevant="additions"></div>
+      <div class="chatbot-input">
+        <input type="text" id="chatbot-query" placeholder="Demandez des infos sur la météo..." aria-label="Saisissez votre message">
+        <button id="chatbot-send" aria-label="Envoyer message"><i class="fas fa-paper-plane"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <button id="chatbot-toggle" class="chatbot-toggle" aria-label="Ouvrir le chatbot">
+    <i class="fas fa-comments"></i>
+  </button>
+
+  <script>
+    // Afficher la date et l'heure réelles en français
+    function updateDateTime() {
+      const dateTimeElement = document.getElementById('current-date-time');
+      const now = new Date();
+      const options = {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+        timeZone: 'Europe/Paris' // Fuseau horaire pour CET
+      };
+      dateTimeElement.textContent = now.toLocaleString('fr-FR', options);
+    }
+    // Appeler immédiatement pour afficher la date initiale
+    updateDateTime();
+    // Mettre à jour toutes les minutes
+    setInterval(updateDateTime, 60000);
+
+    // Gestion du pop-up de bienvenue
+    const popupOverlay = document.getElementById('popup-overlay');
+    const closePopupBtn = document.getElementById('close-popup');
+    
+    function closePopup() {
+      popupOverlay.classList.add('hidden');
+    }
+
+    if (closePopupBtn) {
+      closePopupBtn.addEventListener('click', closePopup);
+      // Fermer le pop-up en cliquant sur l'overlay
+      popupOverlay.addEventListener('click', (e) => {
+        if (e.target === popupOverlay) closePopup();
+      });
+      // Fermer avec la touche Échap
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closePopup();
+      });
+    }
+
+    // Données météo actuelles avec valeurs par défaut
+    const weatherData = {
+      temperature: {{ latest.temperature | default(18, true) }},
+      humidity: {{ latest.humidity | default(60, true) }},
+      pressure: {{ latest.pressure | default(1030, true) }},
+      windSpeed: {{ latest.windSpeed | default(12, true) }},
+      uvIndex: {{ latest.uvIndex | default(5, true) }},
+      timestamp: "{{ latest.timestamp.strftime('%H:%M') | default('14:00', true) }}"
+    };
+
+    // Données des prévisions à 7 jours avec valeurs par défaut
+    const forecastData = [
+      {% if six_day_weather %}
+        {% for day in six_day_weather %}
+        {
+          date: "{{ day.date | default('Monday 18 August 2025', true) }}",
+          dayName: "{% if day.date %}{% set day_name = day.date.split()[0] %}{% if day_name == 'Monday' %}Lundi{% elif day_name == 'Tuesday' %}Mardi{% elif day_name == 'Wednesday' %}Mercredi{% elif day_name == 'Thursday' %}Jeudi{% elif day_name == 'Friday' %}Vendredi{% elif day_name == 'Saturday' %}Samedi{% elif day_name == 'Sunday' %}Dimanche{% else %}{{ day_name | default('Lundi', true) }}{% endif %}{% else %}Lundi{% endif %}",
+          tempMax: {{ day.temp_max | default(25, true) }},
+          tempMin: {{ day.temp_min | default(15, true) }},
+          humidity: {{ day.humidity | default(60, true) }},
+          precipitation: {{ day.precipitation | default(0, true) }}
+        }{% if not loop.last %},{% endif %}
+        {% endfor %}
+      {% else %}
+        {
+          date: "Monday 18 August 2025",
+          dayName: "Lundi",
+          tempMax: 25,
+          tempMin: 15,
+          humidity: 60,
+          precipitation: 0
+        }
+      {% endif %}
+    ];
+
+    // Recommandations avec valeurs par défaut
+    const recommendations = [
+      {% if recommendations %}
+        {% for recommendation in recommendations %}
+        "{{ recommendation | safe }}"{% if not loop.last %},{% endif %}
+        {% endfor %}
+      {% else %}
+        "Portez des vêtements légers.",
+        "Restez hydraté."
+      {% endif %}
+    ];
+
+    // Données pour les graphiques
+    const periods = {
+      day: {
+        label: 'Tendances sur 24h',
+        categories: Array.from({length: 24}, (_, i) => `${i}:00`),
+        temperature: Array.from({length: 24}, () => weatherData.temperature + Math.floor(Math.random() * 5 - 2)),
+        humidity: Array.from({length: 24}, () => weatherData.humidity + Math.floor(Math.random() * 10 - 5)),
+        pressure: Array.from({length: 24}, () => weatherData.pressure + Math.floor(Math.random() * 10 - 5))
+      },
+      week: {
+        label: 'Tendances hebdomadaires',
+        categories: forecastData.map(day => day.dayName),
+        temperature: forecastData.map(day => day.tempMax),
+        humidity: forecastData.map(day => day.humidity),
+        pressure: Array.from({length: 7}, () => weatherData.pressure + Math.floor(Math.random() * 15 - 7))
+      },
+      month: {
+        label: 'Tendances mensuelles',
+        categories: Array.from({length: 30}, (_, i) => `${i+1}`),
+        temperature: Array.from({length: 30}, () => weatherData.temperature + Math.floor(Math.random() * 10 - 5)),
+        humidity: Array.from({length: 30}, () => weatherData.humidity + Math.floor(Math.random() * 15 - 7)),
+        pressure: Array.from({length: 30}, () => weatherData.pressure + Math.floor(Math.random() * 20 - 10))
+      }
+    };
+
+    // Configuration des graphiques
+    const temperatureChartConfig = {
+      type: 'line',
+      data: {
+        labels: periods.day.categories,
+        datasets: [
+          {
+            label: 'Actuelle',
+            data: periods.day.temperature,
+            borderColor: '#3498db',
+            backgroundColor: 'rgba(52, 152, 219, 0.2)',
+            fill: true,
+            tension: 0.4
+          },
+          {
+            label: 'Ressentie',
+            data: periods.day.temperature.map(temp => temp - Math.floor(Math.random() * 5)),
+            borderColor: '#e74c3c',
+            backgroundColor: 'rgba(231, 76, 60, 0.2)',
+            fill: true,
+            tension: 0.4
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { position: 'top' },
+          tooltip: { mode: 'index', intersect: false }
+        },
+        interaction: { mode: 'index', intersect: false },
+        scales: {
+          x: { title: { display: true, text: 'Heure' } },
+          y: { title: { display: true, text: 'Température (°C)' }, min: 0, max: 40 }
+        }
+      }
+    };
+
+    const humidityPressureChartConfig = {
+      type: 'bar',
+      data: {
+        labels: periods.day.categories,
+        datasets: [
+          {
+            label: 'Humidité',
+            data: periods.day.humidity,
+            backgroundColor: '#3498db',
+            borderColor: '#2980b9',
+            borderWidth: 2
+          },
+          {
+            label: 'Pression',
+            data: periods.day.pressure,
+            backgroundColor: '#e74c3c',
+            borderColor: '#c0392b',
+            borderWidth: 2
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { position: 'top' },
+          tooltip: { mode: 'index', intersect: false }
+        },
+        interaction: { mode: 'index', intersect: false },
+        scales: {
+          x: { title: { display: true, text: 'Heure' } },
+          y: { title: { display: true, text: 'Valeur' }, min: 0, max: 1100 }
+        }
+      }
+    };
+
+    // Initialisation des graphiques
+    const temperatureChart = new Chart(document.getElementById('temperatureChart'), temperatureChartConfig);
+    const humidityPressureChart = new Chart(document.getElementById('humidityPressureChart'), humidityPressureChartConfig);
+
+    // Fonction de mise à jour des graphiques
+    function updateCharts(period) {
+      const newTemperatureData = periods[period].temperature;
+      const newHumidityData = periods[period].humidity;
+      const newPressureData = periods[period].pressure;
+      const newCategories = periods[period].categories;
+
+      temperatureChart.data.labels = newCategories;
+      temperatureChart.data.datasets[0].data = newTemperatureData;
+      temperatureChart.data.datasets[1].data = newTemperatureData.map(temp => temp - Math.floor(Math.random() * 5));
+
+      humidityPressureChart.data.labels = newCategories;
+      humidityPressureChart.data.datasets[0].data = newHumidityData;
+      humidityPressureChart.data.datasets[1].data = newPressureData;
+
+      temperatureChart.update();
+      humidityPressureChart.update();
+    }
+
+    // Changement de période pour les graphiques
+    document.querySelectorAll('.btn-secondary').forEach(button => {
+      button.addEventListener('click', () => {
+        const period = button.getAttribute('data-period');
+        updateCharts(period);
+        document.querySelectorAll('.btn-secondary').forEach(btn => btn.classList.remove('active'));
+        button.classList.add('active');
+      });
+    });
+
+    // Gestion du chatbot
+    const chatbot = document.querySelector(".chatbot-container");
+    const toggleBtn = document.getElementById("chatbot-toggle");
+    const inputField = document.getElementById("chatbot-query");
+    const sendBtn = document.getElementById("chatbot-send");
+    const messagesContainer = document.getElementById("chatbot-messages");
+    const closeBtn = document.getElementById("chatbot-close");
+    const minimizeBtn = document.getElementById("chatbot-minimize");
+
+    if (!chatbot || !toggleBtn || !inputField || !sendBtn || !messagesContainer) {
+      console.error("Un ou plusieurs éléments DOM essentiels sont manquants.");
+    } else {
+      // Chargement des messages sauvegardés
+      const savedMessages = loadMessages();
+      if (savedMessages?.length > 0) {
+        savedMessages.forEach((msg) => addMessage(msg.text, msg.sender, false));
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+      } else {
+        addMessage(
+          "Bienvenue sur MétéoSense ! Je suis votre assistant météo. Posez-moi vos questions sur la météo, les prévisions ou les recommandations.",
+          "bot",
+          false
+        );
+      }
+
+      // Gestion des événements du chatbot
+      toggleBtn.addEventListener("click", () => {
+        chatbot.classList.toggle("collapsed");
+        if (!chatbot.classList.contains("collapsed")) {
+          inputField.focus();
+        }
+      });
+
+      closeBtn?.addEventListener("click", () => {
+        chatbot.classList.add("collapsed");
+        clearChatHistory();
+      });
+
+      minimizeBtn?.addEventListener("click", () => {
+        chatbot.classList.toggle("minimized");
+      });
+
+      sendBtn.addEventListener("click", sendMessage);
+      inputField.addEventListener("keypress", (e) => {
+        if (e.key === "Enter") sendMessage();
+      });
+
+      // Fonction pour envoyer un message
+      function sendMessage() {
+        const userMessage = inputField.value.trim();
+        if (!userMessage) return;
+
+        addMessage(userMessage, "user", true);
+        inputField.value = "";
+
+        const typingIndicator = createTypingIndicator();
+        messagesContainer.appendChild(typingIndicator);
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+        setTimeout(() => {
+          fetch(`/chatbot?query=${encodeURIComponent(userMessage)}`, {
+            method: "GET",
+            headers: { "Accept": "application/json" }
+          })
+            .then((response) => {
+              if (!response.ok) throw new Error("Erreur réseau ou serveur.");
+              return response.json();
+            })
+            .then((data) => {
+              typingIndicator.remove();
+              const botMessage = data.message || generateChatbotResponse(userMessage);
+              addMessage(botMessage, "bot", true);
+            })
+            .catch((error) => {
+              console.error("Erreur lors de l'appel API:", error);
+              typingIndicator.remove();
+              const botMessage = generateChatbotResponse(userMessage);
+              addMessage(botMessage, "bot", true);
+            });
+        }, 1000);
+      }
+
+      // Création de l'indicateur de saisie
+      function createTypingIndicator() {
+        const typingIndicator = document.createElement("div");
+        typingIndicator.classList.add("chatbot-message", "bot", "typing-indicator");
+        typingIndicator.innerHTML = `
+          <div class="message-avatar">
+            <img src="/static/icons/bot-icon.png" alt="Bot" class="message-icon">
+          </div>
+          <div class="typing-animation">
+            <span></span><span></span><span></span>
+          </div>
+        `;
+        return typingIndicator;
+      }
+      
+      // Ajout d'un message à l'interface
+      function addMessage(text, sender, save = true) {
+        const messageDiv = document.createElement("div");
+        messageDiv.classList.add("chatbot-message", sender);
+
+        const messageBubble = document.createElement("div");
+        messageBubble.classList.add("message-bubble");
+        messageBubble.innerHTML = formatMessageText(text);
+        
+        if (sender === "bot") {
+          const avatarDiv = document.createElement("div");
+          avatarDiv.classList.add("message-avatar");
+          const botIcon = document.createElement("img");
+          botIcon.src = "/static/icons/bot-icon.png";
+          botIcon.alt = "Bot";
+          botIcon.classList.add("message-icon");
+          avatarDiv.appendChild(botIcon);
+          messageDiv.appendChild(avatarDiv);
+          messageBubble.appendChild(createTimeSpan());
+          messageDiv.appendChild(messageBubble);
+        } else {
+          messageBubble.appendChild(createTimeSpan());
+          messageDiv.appendChild(messageBubble);
+        }
+        
+        messagesContainer.appendChild(messageDiv);
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        if (save) {
+          saveMessage(text, sender);
+        }
+      }
+
+      function createTimeSpan() {
+        const timeSpan = document.createElement("span");
+        timeSpan.classList.add("message-time");
+        const now = new Date();
+        timeSpan.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        return timeSpan;
+      }
+
+      function formatMessageText(text) {
+        return text;
+      }
+      
+      // Fonctions de stockage local
+      function saveMessage(text, sender) {
+        const messages = loadMessages();
+        messages.push({ text, sender });
+        localStorage.setItem("chatbotMessages", JSON.stringify(messages));
+      }
+
+      function loadMessages() {
+        try {
+          const messages = localStorage.getItem("chatbotMessages");
+          return messages ? JSON.parse(messages) : [];
+        } catch (e) {
+          console.error("Erreur lors du chargement des messages:", e);
+          return [];
+        }
+      }
+
+      function clearChatHistory() {
+        localStorage.removeItem("chatbotMessages");
+        messagesContainer.innerHTML = "";
+        addMessage(
+          "Bienvenue sur MétéoSense ! Je suis votre assistant météo. Posez-moi vos questions sur la météo, les prévisions ou les recommandations.",
+          "bot",
+          false
+        );
+      }
+
+      // Logique de réponse basique du chatbot
+      function generateChatbotResponse(query) {
+        const lowerQuery = query.toLowerCase();
+        
+        if (lowerQuery.includes("bonjour") || lowerQuery.includes("salut")) {
+          return "Bonjour ! Comment puis-je vous aider avec la météo aujourd'hui ?";
+        } else if (lowerQuery.includes("météo") || lowerQuery.includes("température")) {
+          return `La température actuelle est de ${weatherData.temperature}°C. La météo est ensoleillée.`;
+        } else if (lowerQuery.includes("vent")) {
+          return `La vitesse du vent est de ${weatherData.windSpeed} km/h.`;
+        } else if (lowerQuery.includes("prévision") || lowerQuery.includes("demain")) {
+          if (forecastData.length > 1) {
+            const tomorrow = forecastData[1];
+            return `Demain, le temps sera avec une température maximale de ${tomorrow.tempMax}°C et minimale de ${tomorrow.tempMin}°C.`;
+          } else {
+            return "Je n'ai pas de prévisions pour demain pour le moment. Veuillez vérifier plus tard.";
+          }
+        } else if (lowerQuery.includes("recommandation")) {
+          return `Pour la météo actuelle, je vous recommande de : ${recommendations.join(' ')}.`;
+        } else if (lowerQuery.includes("merci")) {
+          return "De rien ! N'hésitez pas si vous avez d'autres questions.";
+        } else if (lowerQuery.includes("humidité")) {
+          return `Le taux d'humidité est actuellement de ${weatherData.humidity}%.`;
+        } else {
+          return "Désolé, je ne comprends pas votre demande. Veuillez me poser une question sur la météo.";
+        }
+      }
+    }
+
+    // Gestion du mode sombre
+    const darkModeToggle = document.getElementById('dark-mode-toggle');
+    if (darkModeToggle) {
+      darkModeToggle.addEventListener('click', () => {
+        document.body.classList.toggle('dark-mode');
+        const icon = darkModeToggle.querySelector('i');
+        if (document.body.classList.contains('dark-mode')) {
+          icon.classList.remove('fa-moon');
+          icon.classList.add('fa-sun');
+        } else {
+          icon.classList.remove('fa-sun');
+          icon.classList.add('fa-moon');
+        }
+      });
+    }
+
+    // Gestion de la barre latérale
+    const sidebarToggle = document.getElementById('sidebar-toggle');
+    const sidebar = document.querySelector('.sidebar');
+    if (sidebarToggle && sidebar) {
+      sidebarToggle.addEventListener('click', () => {
+        sidebar.classList.toggle('collapsed');
+      });
+    }
+
+    // Recherche de ville
+    const searchInput = document.getElementById('search-city');
+    const searchButton = document.getElementById('search-button');
+    const currentCityElement = document.getElementById('sidebar-city');
+    const sidebarTempElement = document.getElementById('sidebar-temp');
+    const currentTempElement = document.getElementById('current-temp');
+    const humidityValueElement = document.getElementById('humidity-value');
+    const windValueElement = document.getElementById('wind-value');
+    const pressureValueElement = document.getElementById('pressure-value');
+    const uvValueElement = document.getElementById('uv-value');
+    const weatherIconElement = document.getElementById('weather-icon');
+    const forecastContainer = document.getElementById('forecast-container');
+
+    function updateWeatherDisplay(data, city) {
+      if (!data || !data.current_weather || !data.daily) {
+        alert("Données météo non disponibles pour cette localisation.");
+        return;
+      }
+      
+      const current = data.current_weather;
+      const daily = data.daily;
+
+      currentCityElement.textContent = city;
+      sidebarTempElement.textContent = `${Math.round(current.temperature)}°C`;
+      currentTempElement.textContent = `${Math.round(current.temperature)}°C`;
+      humidityValueElement.textContent = `${current.relative_humidity}%`;
+      windValueElement.textContent = `${Math.round(current.windspeed)} km/h`;
+      pressureValueElement.textContent = `${current.pressure_msl} hPa`;
+      uvValueElement.textContent = `UV ${current.uv_index}`;
+
+      const weatherCode = current.weathercode;
+      const weatherIcon = getWeatherIcon(weatherCode);
+      weatherIconElement.className = `fas fa-${weatherIcon} pulse`;
+
+      forecastContainer.innerHTML = '';
+      for (let i = 0; i < 7 && i < daily.temperature_2m_max.length; i++) {
+        const day = {
+          date: new Date(daily.time[i]),
+          temp_max: daily.temperature_2m_max[i],
+          temp_min: daily.temperature_2m_min[i],
+          humidity: daily.relativehumidity_2m ? daily.relativehumidity_2m[i] : 60,
+          precipitation: daily.precipitation_sum[i] || 0,
+          weathercode: daily.weathercode[i]
+        };
+        const forecastCard = createForecastCard(day);
+        forecastContainer.appendChild(forecastCard);
+      }
+    }
+
+    function createForecastCard(day) {
+      const date = day.date;
+      const dayName = date.toLocaleDateString('fr-FR', { weekday: 'long' });
+      const monthName = date.toLocaleDateString('fr-FR', { month: 'long', day: 'numeric' });
+      const tempMax = Math.round(day.temp_max);
+      const tempMin = Math.round(day.temp_min);
+      const humidity = day.humidity;
+      const precipitation = day.precipitation;
+      const iconClass = getWeatherIcon(day.weathercode);
+
+      const card = document.createElement('div');
+      card.className = 'forecast-day';
+      card.innerHTML = `
+        <div class="day-header">
+          <h4>${dayName}</h4>
+          <p>${monthName}</p>
+        </div>
+        <div class="day-icon">
+          <i class="fas fa-${iconClass}"></i>
+        </div>
+        <div class="day-temp">
+          <span class="max">${tempMax}°</span>
+          <span class="min">${tempMin}°</span>
+        </div>
+        <div class="day-details">
+          <div class="detail-item">
+            <i class="fas fa-tint"></i>
+            <span>${humidity}%</span>
+          </div>
+          <div class="detail-item">
+            <i class="fas fa-cloud-rain"></i>
+            <span>${precipitation} mm</span>
+          </div>
+        </div>
+      `;
+      return card;
+    }
+
+    function getWeatherIcon(code) {
+      if (code === 0) return 'sun';
+      if (code > 0 && code <= 3) return 'cloud-sun';
+      if (code >= 45 && code <= 48) return 'smog';
+      if (code >= 51 && code <= 65) return 'cloud-rain';
+      if (code >= 71 && code <= 77) return 'snowflake';
+      if (code >= 80 && code <= 82) return 'cloud-showers-heavy';
+      if (code === 95) return 'cloud-bolt';
+      return 'sun';
+    }
+
+    async function searchWeather(city) {
+      if (!city || city.trim() === '') {
+        alert("Veuillez entrer le nom d'une ville.");
+        return;
+      }
+
+      const geoUrl = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(city)}`;
+      try {
+        const geoResponse = await fetch(geoUrl);
+        const geoData = await geoResponse.json();
+        if (!geoData || geoData.length === 0) {
+          alert('Ville non trouvée. Veuillez réessayer.');
+          return;
+        }
+        const { lat, lon } = geoData[0];
+
+        const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&daily=temperature_2m_max,temperature_2m_min,weathercode,precipitation_sum,uv_index_max&timezone=auto`;
+        
+        const weatherResponse = await fetch(weatherUrl);
+        const weatherData = await weatherResponse.json();
+        updateWeatherDisplay(weatherData, city);
+      } catch (error) {
+        console.error('Erreur lors de la récupération des données météo:', error);
+        alert('Impossible de récupérer les données météo pour le moment.');
+      }
+    }
+
+    searchButton.addEventListener('click', () => {
+      const city = searchInput.value;
+      if (city) {
+        searchWeather(city);
+      }
+    });
+
+    searchInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        const city = searchInput.value;
+        if (city) {
+          searchWeather(city);
+        }
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+2025-07-07 14:25:15,457 - WARNING -  * Debugger is active!
+2025-07-07 14:25:15,490 - INFO -  * Debugger PIN: 107-830-118
+2025-07-07 14:25:16,863 - ERROR - User kmar not found for profile
+2025-07-07 14:25:16,863 - ERROR - User kmar not found for profile
+2025-07-07 14:25:16,866 - INFO - 127.0.0.1 - - [07/Jul/2025 14:25:16] "[32mGET /profile HTTP/1.1[0m" 302 -
+2025-07-07 14:25:16,867 - INFO - 127.0.0.1 - - [07/Jul/2025 14:25:16] "[32mGET /profile HTTP/1.1[0m" 302 -
+2025-07-07 14:25:17,013 - INFO - 127.0.0.1 - - [07/Jul/2025 14:25:17] "GET /login HTTP/1.1" 200 -
+2025-07-07 14:25:17,081 - INFO - 127.0.0.1 - - [07/Jul/2025 14:25:17] "[33mGET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1[0m" 404 -
+2025-07-07 14:25:17,276 - INFO - 127.0.0.1 - - [07/Jul/2025 14:25:17] "[36mGET /static/css/modern-theme.css HTTP/1.1[0m" 304 -
+2025-07-07 14:25:24,628 - WARNING - Failed login attempt for kmar
+2025-07-07 14:25:24,632 - INFO - 127.0.0.1 - - [07/Jul/2025 14:25:24] "POST /login HTTP/1.1" 200 -
+2025-07-07 14:25:24,661 - INFO - 127.0.0.1 - - [07/Jul/2025 14:25:24] "[36mGET /static/css/modern-theme.css HTTP/1.1[0m" 304 -
+2025-07-07 14:25:24,714 - INFO - 127.0.0.1 - - [07/Jul/2025 14:25:24] "[33mGET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1[0m" 404 -
+2025-07-07 14:25:32,881 - WARNING - Failed login attempt for kmar
+2025-07-07 14:25:32,900 - INFO - 127.0.0.1 - - [07/Jul/2025 14:25:32] "POST /login HTTP/1.1" 200 -
+2025-07-07 14:25:33,025 - INFO - 127.0.0.1 - - [07/Jul/2025 14:25:33] "[33mGET /.well-known/appspecific/com.chrome.devtools.json HTTP/1.1[0m" 404 -
+2025-07-07 14:25:33,038 - INFO - 127.0.0.1 - - [07/Jul/2025 14:25:33] "[36mGET /static/css/modern-theme.css HTTP/1.1[0m" 304 -
+2025-07-07 14:25:33,927 - INFO -  * Detected change in 'C:\\Users\\oderwich\\Desktop\\weather_station\\app.py', reloading
+2025-07-07 14:26:03,937 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2025-07-07 14:26:03,938 - INFO - [33mPress CTRL+C to quit[0m
+2025-07-07 14:26:03,959 - INFO -  * Restarting with stat
+2025-07-07 14:26:15,923 - WARNING -  * Debugger is active!
+2025-07-07 14:26:15,957 - INFO -  * Debugger PIN: 107-830-118
+2025-07-07 14:26:21,668 - INFO - 127.0.0.1 - - [07/Jul/2025 14:26:21] "[32mGET / HTTP/1.1[0m" 302 -
+2025-07-07 14:26:21,803 - INFO - Weather data saved to history
+2025-07-07 14:26:22,029 - INFO - Forecast fetched for Paris
+2025-07-07 14:26:22,300 - ERROR - Error fetching 6-day weather for Paris: HTTPSConnectionPool(host='api.open-meteo.com', port=443): Max retries exceeded with url: /v1/forecast?latitude=48.8566&longitude=2.3522&daily=temperature_2m_max%2Ctemperature_2m_min%2Cprecipitation_sum&timezone=Europe%2FParis&forecast_days=7 (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1028)')))
+2025-07-07 14:26:22,578 - INFO - 127.0.0.1 - - [07/Jul/2025 14:26:22] "GET /dashboard HTTP/1.1" 200 -
+2025-07-07 14:26:23,105 - INFO - 127.0.0.1 - - [07/Jul/2025 14:26:23] "[36mGET /static/css/modern-theme.css HTTP/1.1[0m" 304 -
+2025-07-07 14:26:28,045 - INFO - 127.0.0.1 - - [07/Jul/2025 14:26:28] "GET /history HTTP/1.1" 200 -
+2025-07-07 14:26:28,079 - INFO - 127.0.0.1 - - [07/Jul/2025 14:26:28] "[36mGET /static/css/modern-theme.css HTTP/1.1[0m" 304 -
+2025-07-07 14:26:29,414 - ERROR - User kmar not found for profile
+2025-07-07 14:26:29,416 - INFO - 127.0.0.1 - - [07/Jul/2025 14:26:29] "[32mGET /profile HTTP/1.1[0m" 302 -
+2025-07-07 14:26:29,455 - INFO - 127.0.0.1 - - [07/Jul/2025 14:26:29] "GET /login HTTP/1.1" 200 -
+2025-07-07 14:26:29,484 - INFO - 127.0.0.1 - - [07/Jul/2025 14:26:29] "[36mGET /static/css/modern-theme.css HTTP/1.1[0m" 304 -
+2025-07-07 14:26:33,331 - ERROR - User kmar not found for profile
+2025-07-07 14:26:33,333 - INFO - 127.0.0.1 - - [07/Jul/2025 14:26:33] "[32mGET /profile HTTP/1.1[0m" 302 -
+2025-07-07 14:26:33,349 - INFO - 127.0.0.1 - - [07/Jul/2025 14:26:33] "GET /login HTTP/1.1" 200 -
+2025-07-07 14:26:33,397 - INFO - 127.0.0.1 - - [07/Jul/2025 14:26:33] "[36mGET /static/css/modern-theme.css HTTP/1.1[0m" 304 -
+2025-07-07 14:26:39,523 - INFO -  * Detected change in 'C:\\Users\\oderwich\\Desktop\\weather_station\\app.py', reloading
+2025-07-07 14:26:40,000 - INFO -  * Restarting with stat
+2025-07-07 14:44:45,990 - INFO -  * Restarting with stat
